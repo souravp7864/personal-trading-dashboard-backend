@@ -154,7 +154,15 @@ function extractBearerToken(req: express.Request): string {
   return "";
 }
 
-const YAHOO_CHART_API = "https://query1.finance.yahoo.com/v8/finance/chart";
+const YAHOO_CHART_APIS = [
+  "https://query1.finance.yahoo.com/v8/finance/chart",
+  "https://query2.finance.yahoo.com/v8/finance/chart",
+];
+const YAHOO_REQUEST_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  Accept: "application/json",
+};
 const FASTFOREX_API = "https://api.fastforex.io";
 const FASTFOREX_API_KEY = process.env.FASTFOREX_API_KEY || "";
 
@@ -307,6 +315,102 @@ function toBiquoteInterval(interval: string): {
   }
 }
 
+async function fetchBiquoteKlines(
+  biquoteSymbol: string,
+  interval: string,
+  limit: number,
+  endTime?: number
+): Promise<OhlcvCandle[]> {
+  const { bInterval, bucketSeconds, fetchMultiplier } = toBiquoteInterval(interval);
+  const reqLimit = Math.min(1000, limit * fetchMultiplier + (endTime ? 200 : 10));
+  let url = `${BIQUOTE_BASE_API}/${encodeURIComponent(biquoteSymbol)}/ohlc?interval=${bInterval}&limit=${reqLimit}`;
+  if (endTime) {
+    url += `&to=${encodeURIComponent(new Date(endTime).toISOString())}`;
+  }
+
+  const res = await fetchWithTimeout(url, 8000);
+  if (!res.ok) {
+    throw new Error(`biquote.io returned ${res.status}`);
+  }
+
+  const data = (await res.json()) as {
+    bars?: {
+      openTime: string;
+      open: number;
+      high: number;
+      low: number;
+      close: number;
+      volume?: number;
+      tickVolume?: number;
+    }[];
+  };
+  const bars = Array.isArray(data.bars) ? data.bars : [];
+  if (bars.length === 0) return [];
+
+  let candles: OhlcvCandle[] = bars
+    .map((b) => ({
+      time: Math.floor(Date.parse(b.openTime) / 1000),
+      open: Number(b.open),
+      high: Number(b.high),
+      low: Number(b.low),
+      close: Number(b.close),
+      volume: Number(b.tickVolume ?? b.volume ?? 0) || 0,
+    }))
+    .filter((c) => Number.isFinite(c.time) && Number.isFinite(c.close))
+    .reverse();
+
+  if (bucketSeconds) {
+    candles = aggregateCandles(candles, bucketSeconds);
+  }
+  if (endTime) {
+    candles = candles.filter((c) => c.time * 1000 < endTime);
+  }
+  return candles.slice(-limit);
+}
+
+async function fetchBiquoteTicker(
+  biquoteSymbol: string,
+  displaySymbol: string,
+  spotOverride: number | null = null
+) {
+  const res = await fetchWithTimeout(
+    `${BIQUOTE_BASE_API}/${encodeURIComponent(biquoteSymbol)}/ohlc?interval=1d&limit=3`,
+    8000
+  );
+  if (!res.ok) {
+    throw new Error(`biquote.io returned ${res.status}`);
+  }
+  const data = (await res.json()) as {
+    bars?: {
+      open: number;
+      high: number;
+      low: number;
+      close: number;
+      tickVolume?: number;
+    }[];
+  };
+  const bars = Array.isArray(data.bars) ? data.bars : [];
+  if (bars.length === 0) {
+    throw new Error("biquote.io returned empty ticker bars");
+  }
+  const today = bars[0];
+  const prev = bars[1] ?? today;
+  const lastPrice = spotOverride !== null ? spotOverride : Number(today.close);
+  const prevClose = Number(prev.close);
+  const priceChange = Number((lastPrice - prevClose).toFixed(5));
+  const priceChangePercent = prevClose > 0 ? (priceChange / prevClose) * 100 : 0;
+  return {
+    symbol: displaySymbol,
+    lastPrice,
+    priceChange,
+    priceChangePercent,
+    highPrice: Math.max(Number(today.high), lastPrice),
+    lowPrice: Math.min(Number(today.low), lastPrice),
+    volume: Number(today.tickVolume ?? 0),
+    quoteVolume: 0,
+  };
+}
+
 async function fetchSpotGoldKlines(
   symbol: string,
   interval: string,
@@ -319,63 +423,22 @@ async function fetchSpotGoldKlines(
     yahooFallback: "XAUUSD",
   };
   try {
-    const { bInterval, bucketSeconds, fetchMultiplier } = toBiquoteInterval(interval);
-    const reqLimit = Math.min(1000, limit * fetchMultiplier + (endTime ? 200 : 10));
-    let url = `${BIQUOTE_BASE_API}/${metal.biquoteSymbol}/ohlc?interval=${bInterval}&limit=${reqLimit}`;
-    if (endTime) {
-      url += `&to=${encodeURIComponent(new Date(endTime).toISOString())}`;
-    }
-
-    const [res, spot] = await Promise.all([
-      fetchWithTimeout(url, 8000),
+    const [candles, spot] = await Promise.all([
+      fetchBiquoteKlines(metal.biquoteSymbol, interval, limit, endTime),
       !endTime ? fetchFastForexSpot(metal.fastForexBase, "USD") : Promise.resolve(null),
     ]);
 
-    if (res.ok) {
-      const data = (await res.json()) as {
-        bars?: {
-          openTime: string;
-          open: number;
-          high: number;
-          low: number;
-          close: number;
-          volume?: number;
-          tickVolume?: number;
-        }[];
-      };
-      const bars = Array.isArray(data.bars) ? data.bars : [];
-      if (bars.length > 0) {
-        let candles: OhlcvCandle[] = bars
-          .map((b) => ({
-            time: Math.floor(Date.parse(b.openTime) / 1000),
-            open: Number(b.open),
-            high: Number(b.high),
-            low: Number(b.low),
-            close: Number(b.close),
-            volume: Number(b.tickVolume ?? b.volume ?? 0) || 0,
-          }))
-          .filter((c) => Number.isFinite(c.time) && Number.isFinite(c.close))
-          .reverse();
-
-        if (bucketSeconds) {
-          candles = aggregateCandles(candles, bucketSeconds);
-        }
-        if (endTime) {
-          candles = candles.filter((c) => c.time * 1000 < endTime);
-        }
-        candles = candles.slice(-limit);
-
-        if (spot !== null && candles.length > 0 && !endTime) {
-          const last = candles[candles.length - 1];
-          candles[candles.length - 1] = {
-            ...last,
-            high: Math.max(last.high, spot),
-            low: Math.min(last.low, spot),
-            close: spot,
-          };
-        }
-        return candles;
+    if (candles.length > 0) {
+      if (spot !== null && !endTime) {
+        const last = candles[candles.length - 1];
+        candles[candles.length - 1] = {
+          ...last,
+          high: Math.max(last.high, spot),
+          low: Math.min(last.low, spot),
+          close: spot,
+        };
       }
+      return candles;
     }
   } catch (err) {
     console.warn("biquote.io XAUUSD fallback to Yahoo:", err);
@@ -392,40 +455,7 @@ async function fetchSpotGoldTicker(symbol: string) {
   };
   const spot = await fetchFastForexSpot(metal.fastForexBase, "USD");
   try {
-    const res = await fetchWithTimeout(
-      `${BIQUOTE_BASE_API}/${metal.biquoteSymbol}/ohlc?interval=1d&limit=3`,
-      8000
-    );
-    if (res.ok) {
-      const data = (await res.json()) as {
-        bars?: {
-          open: number;
-          high: number;
-          low: number;
-          close: number;
-          tickVolume?: number;
-        }[];
-      };
-      const bars = Array.isArray(data.bars) ? data.bars : [];
-      if (bars.length > 0) {
-        const today = bars[0];
-        const prev = bars[1] ?? today;
-        const lastPrice = spot !== null ? spot : Number(today.close);
-        const prevClose = Number(prev.close);
-        const priceChange = Number((lastPrice - prevClose).toFixed(3));
-        const priceChangePercent = prevClose > 0 ? (priceChange / prevClose) * 100 : 0;
-        return {
-          symbol,
-          lastPrice,
-          priceChange,
-          priceChangePercent,
-          highPrice: Math.max(Number(today.high), lastPrice),
-          lowPrice: Math.min(Number(today.low), lastPrice),
-          volume: Number(today.tickVolume ?? 0),
-          quoteVolume: 0,
-        };
-      }
-    }
+    return await fetchBiquoteTicker(metal.biquoteSymbol, symbol, spot);
   } catch {
     /* fallback to Yahoo / FastForex */
   }
@@ -456,6 +486,20 @@ function isForexSymbol(symbol: string): boolean {
     return FOREX_FIAT_CODES.has(base) && FOREX_FIAT_CODES.has(quote) && base !== quote;
   }
   return false;
+}
+
+function toCryptoExchangeSymbol(symbol: string): string {
+  if (
+    !isForexSymbol(symbol) &&
+    symbol.endsWith("USD") &&
+    !symbol.endsWith("TUSD") &&
+    !symbol.endsWith("FDUSD") &&
+    !symbol.endsWith("BUSD") &&
+    !symbol.endsWith("PYUSD")
+  ) {
+    return `${symbol}T`;
+  }
+  return symbol;
 }
 
 function toYahooIntervalAndRange(interval: string): {
@@ -523,6 +567,24 @@ function aggregateCandles(candles: OhlcvCandle[], bucketSeconds: number): OhlcvC
   return Array.from(buckets.values()).sort((a, b) => a.time - b.time);
 }
 
+async function fetchYahooChart(pathAndQuery: string): Promise<Response> {
+  let lastStatus = 500;
+  let lastErr: unknown = null;
+  for (const base of YAHOO_CHART_APIS) {
+    try {
+      const response = await fetchWithTimeout(`${base}${pathAndQuery}`, 8000, {
+        headers: YAHOO_REQUEST_HEADERS,
+      });
+      if (response.ok) return response;
+      lastStatus = response.status;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (lastErr) throw lastErr;
+  throw new Error(`Yahoo Finance returned ${lastStatus}`);
+}
+
 async function fetchYahooForexKlines(
   symbol: string,
   interval: string,
@@ -532,11 +594,9 @@ async function fetchYahooForexKlines(
 ): Promise<OhlcvCandle[]> {
   const { yInterval, yRange, bucketSeconds } = toYahooIntervalAndRange(interval);
   const ticker = encodeURIComponent(toYahooTicker(symbol));
-  const url = `${YAHOO_CHART_API}/${ticker}?interval=${yInterval}&range=${rangeOverride || yRange}`;
-  const response = await fetchWithTimeout(url, 8000);
-  if (!response.ok) {
-    throw new Error(`Yahoo Finance returned ${response.status}`);
-  }
+  const response = await fetchYahooChart(
+    `/${ticker}?interval=${yInterval}&range=${rangeOverride || yRange}`
+  );
   const data = (await response.json()) as {
     chart?: {
       result?: {
@@ -611,11 +671,7 @@ async function fetchYahooForexKlines(
 
 async function fetchYahooForexTicker(symbol: string) {
   const ticker = encodeURIComponent(toYahooTicker(symbol));
-  const url = `${YAHOO_CHART_API}/${ticker}?interval=1d&range=5d`;
-  const response = await fetchWithTimeout(url, 8000);
-  if (!response.ok) {
-    throw new Error(`Yahoo Finance returned ${response.status}`);
-  }
+  const response = await fetchYahooChart(`/${ticker}?interval=1d&range=5d`);
   const data = (await response.json()) as {
     chart?: {
       result?: {
@@ -668,6 +724,30 @@ async function fetchYahooForexTicker(symbol: string) {
     volume: meta?.regularMarketVolume ?? 0,
     quoteVolume: 0,
   };
+}
+
+async function fetchForexKlines(
+  symbol: string,
+  interval: string,
+  limit: number,
+  endTime?: number,
+  rangeOverride?: string
+): Promise<OhlcvCandle[]> {
+  try {
+    const candles = await fetchBiquoteKlines(symbol, interval, limit, endTime);
+    if (candles.length > 0) return candles;
+  } catch (err) {
+    console.warn(`biquote.io ${symbol} fallback to Yahoo:`, err);
+  }
+  return fetchYahooForexKlines(symbol, interval, limit, endTime, rangeOverride);
+}
+
+async function fetchForexTicker(symbol: string) {
+  try {
+    return await fetchBiquoteTicker(symbol, symbol);
+  } catch {
+    return fetchYahooForexTicker(symbol);
+  }
 }
 
 // ── Authentication & Role-Based Access Control ───────────────────────
@@ -811,13 +891,15 @@ app.get("/api/klines", async (req, res) => {
         return fetchSpotGoldKlines(symbol, interval, limit, endTime);
       }
       if (isForexSymbol(symbol)) {
-        return fetchYahooForexKlines(symbol, interval, limit, endTime);
+        return fetchForexKlines(symbol, interval, limit, endTime);
       }
+
+      const exchangeSymbol = toCryptoExchangeSymbol(symbol);
 
       // 1. Try Binance endpoints
       for (const api of BINANCE_APIS) {
         try {
-          let url = `${api}/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+          let url = `${api}/api/v3/klines?symbol=${exchangeSymbol}&interval=${interval}&limit=${limit}`;
           if (endTime) url += `&endTime=${endTime}`;
 
           const response = await fetchWithTimeout(url, 5500);
@@ -839,7 +921,7 @@ app.get("/api/klines", async (req, res) => {
 
       // 2. Seamless Fallback: Bybit Spot Klines
       const bybitInt = toBybitInterval(interval);
-      let bybitUrl = `${BYBIT_API}/v5/market/kline?category=spot&symbol=${symbol}&interval=${bybitInt}&limit=${limit}`;
+      let bybitUrl = `${BYBIT_API}/v5/market/kline?category=spot&symbol=${exchangeSymbol}&interval=${bybitInt}&limit=${limit}`;
       if (endTime) bybitUrl += `&end=${endTime}`;
 
       const bybitRes = await fetchWithTimeout(bybitUrl, 8000);
@@ -883,17 +965,19 @@ app.get("/api/ticker24h", async (req, res) => {
         return fetchSpotGoldTicker(symbol);
       }
       if (isForexSymbol(symbol)) {
-        return fetchYahooForexTicker(symbol);
+        return fetchForexTicker(symbol);
       }
+
+      const exchangeSymbol = toCryptoExchangeSymbol(symbol);
 
       // 1. Try Binance endpoints
       for (const api of BINANCE_APIS) {
         try {
-          const response = await fetchWithTimeout(`${api}/api/v3/ticker/24hr?symbol=${symbol}`, 5000);
+          const response = await fetchWithTimeout(`${api}/api/v3/ticker/24hr?symbol=${exchangeSymbol}`, 5000);
           if (response.ok) {
             const t = (await response.json()) as Record<string, string>;
             return {
-              symbol: t.symbol,
+              symbol,
               lastPrice: Number(t.lastPrice),
               priceChange: Number(t.priceChange),
               priceChangePercent: Number(t.priceChangePercent),
@@ -909,7 +993,7 @@ app.get("/api/ticker24h", async (req, res) => {
       }
 
       // 2. Seamless Fallback: Bybit Spot Tickers
-      const bybitRes = await fetchWithTimeout(`${BYBIT_API}/v5/market/tickers?category=spot&symbol=${symbol}`, 7000);
+      const bybitRes = await fetchWithTimeout(`${BYBIT_API}/v5/market/tickers?category=spot&symbol=${exchangeSymbol}`, 7000);
       if (bybitRes.ok) {
         const data = (await bybitRes.json()) as {
           result: {
@@ -931,7 +1015,7 @@ app.get("/api/ticker24h", async (req, res) => {
           const prev = Number(t.prevPrice24h) || last;
           const pcnt = Number(t.price24hPcnt) || 0;
           return {
-            symbol: t.symbol,
+            symbol,
             lastPrice: last,
             priceChange: last - prev,
             priceChangePercent: pcnt * 100,
@@ -1235,7 +1319,7 @@ wss.on("connection", (client: WebSocket, request: http.IncomingMessage) => {
           }
           return;
         }
-        const candles = await fetchYahooForexKlines(symbol, interval, 2, undefined, "1d");
+        const candles = await fetchForexKlines(symbol, interval, 2, undefined, "1d");
         const latest = candles[candles.length - 1];
         if (latest && client.readyState === WebSocket.OPEN) {
           client.send(JSON.stringify(latest));
@@ -1257,6 +1341,8 @@ wss.on("connection", (client: WebSocket, request: http.IncomingMessage) => {
     return;
   }
 
+  const exchangeSymbol = toCryptoExchangeSymbol(symbol);
+
   // Helper to connect to Bybit WebSocket as robust fallback
   const connectBybit = () => {
     if (isClosed || client.readyState !== WebSocket.OPEN) return;
@@ -1270,7 +1356,7 @@ wss.on("connection", (client: WebSocket, request: http.IncomingMessage) => {
         bybitWs.send(
           JSON.stringify({
             op: "subscribe",
-            args: [`kline.${bybitInt}.${symbol}`],
+            args: [`kline.${bybitInt}.${exchangeSymbol}`],
           })
         );
       });
@@ -1308,7 +1394,7 @@ wss.on("connection", (client: WebSocket, request: http.IncomingMessage) => {
   // 1. Try Binance WebSocket primary
   try {
     const binanceWs = new WebSocket(
-      `wss://data-stream.binance.vision:9443/ws/${symbol.toLowerCase()}@kline_${interval}`
+      `wss://data-stream.binance.vision:9443/ws/${exchangeSymbol.toLowerCase()}@kline_${interval}`
     );
     activeUpstream = binanceWs;
 
