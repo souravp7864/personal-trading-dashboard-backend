@@ -7,6 +7,7 @@ import { TelegramService } from "./services/telegramService";
 import { SignalNotificationService } from "./services/signalNotificationService";
 import { SignalDeduplicationService } from "./services/signalDeduplicationService";
 import { AuthService, type SafeUser, type UserRole } from "./services/authService";
+import { PineScriptService } from "./services/pineScriptService";
 import { initPostgres } from "./db/postgres";
 
 dotenv.config();
@@ -779,6 +780,26 @@ app.get("/api/auth/me", (req: AuthenticatedRequest, res) => {
   return res.json({ user: req.authUser });
 });
 
+app.patch("/api/auth/profile", (req: AuthenticatedRequest, res) => {
+  try {
+    const displayName =
+      req.body?.displayName !== undefined ? String(req.body.displayName) : undefined;
+    const currentPassword =
+      req.body?.currentPassword !== undefined ? String(req.body.currentPassword) : undefined;
+    const newPassword =
+      req.body?.newPassword !== undefined ? String(req.body.newPassword) : undefined;
+    const user = AuthService.updateProfile(req.authUser!.id, {
+      displayName,
+      currentPassword,
+      newPassword,
+    });
+    return res.json({ user });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to update profile.";
+    return res.status(400).json({ error: message });
+  }
+});
+
 function requireSuperAdmin(
   req: AuthenticatedRequest,
   res: express.Response,
@@ -809,6 +830,18 @@ app.post("/api/users", requireSuperAdmin, (req, res) => {
   }
 });
 
+app.patch("/api/users/:id/password", requireSuperAdmin, (req, res) => {
+  try {
+    const targetId = String(req.params.id ?? "");
+    const password = String(req.body?.password ?? "");
+    AuthService.adminUpdatePassword(targetId, password);
+    return res.json({ success: true });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to update password.";
+    return res.status(400).json({ error: message });
+  }
+});
+
 app.delete("/api/users/:id", requireSuperAdmin, (req: AuthenticatedRequest, res) => {
   try {
     const targetId = String(req.params.id ?? "");
@@ -817,6 +850,37 @@ app.delete("/api/users/:id", requireSuperAdmin, (req: AuthenticatedRequest, res)
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to delete user.";
     return res.status(400).json({ error: message });
+  }
+});
+
+// ── Saved Pine Scripts (Creator + SUPER_ADMIN visibility only) ───────
+app.get("/api/pine-scripts", (req: AuthenticatedRequest, res) => {
+  return res.json({ scripts: PineScriptService.listForUser(req.authUser!) });
+});
+
+app.post("/api/pine-scripts", (req: AuthenticatedRequest, res) => {
+  try {
+    const id = req.body?.id ? String(req.body.id) : undefined;
+    const name = String(req.body?.name ?? "");
+    const code = String(req.body?.code ?? "");
+    const script = PineScriptService.saveForUser(req.authUser!, { id, name, code });
+    return res.status(201).json({ script });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to save Pine Script.";
+    const status = message.startsWith("Forbidden") ? 403 : 400;
+    return res.status(status).json({ error: message });
+  }
+});
+
+app.delete("/api/pine-scripts/:id", (req: AuthenticatedRequest, res) => {
+  try {
+    const scriptId = String(req.params.id ?? "");
+    PineScriptService.deleteForUser(req.authUser!, scriptId);
+    return res.json({ success: true });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to delete Pine Script.";
+    const status = message.startsWith("Forbidden") ? 403 : 400;
+    return res.status(status).json({ error: message });
   }
 });
 
@@ -1242,6 +1306,7 @@ async function startServer() {
   try {
     await initPostgres();
     await AuthService.initFromPostgres();
+    await PineScriptService.initFromPostgres();
     await SignalNotificationService.initFromPostgres();
     await SignalDeduplicationService.initFromPostgres();
   } catch (err) {

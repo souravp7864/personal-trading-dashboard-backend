@@ -8,6 +8,7 @@ export type UserRole = "SUPER_ADMIN" | "ADMIN";
 export interface StoredUser {
   id: string;
   username: string;
+  displayName?: string;
   role: UserRole;
   salt: string;
   passwordHash: string;
@@ -17,6 +18,7 @@ export interface StoredUser {
 export interface SafeUser {
   id: string;
   username: string;
+  displayName: string;
   role: UserRole;
   createdAt: string;
 }
@@ -78,6 +80,7 @@ function toSafeUser(user: StoredUser): SafeUser {
   return {
     id: user.id,
     username: user.username,
+    displayName: user.displayName || "",
     role: user.role,
     createdAt: user.createdAt,
   };
@@ -113,15 +116,19 @@ export class AuthService {
     const res = await pool.query<{
       id: string;
       username: string;
+      display_name: string | null;
       role: UserRole;
       salt: string;
       password_hash: string;
       created_at: Date | string;
-    }>("SELECT id, username, role, salt, password_hash, created_at FROM users ORDER BY created_at ASC");
+    }>(
+      "SELECT id, username, display_name, role, salt, password_hash, created_at FROM users ORDER BY created_at ASC"
+    );
 
     this.users = res.rows.map((r) => ({
       id: r.id,
       username: r.username,
+      displayName: r.display_name || "",
       role: r.role,
       salt: r.salt,
       passwordHash: r.password_hash,
@@ -315,6 +322,75 @@ export class AuthService {
       )
     );
     return toSafeUser(newUser);
+  }
+
+  public static updateProfile(
+    userId: string,
+    params: { displayName?: string; currentPassword?: string; newPassword?: string }
+  ): SafeUser {
+    this.ensureInitialized();
+    const user = this.users.find((u) => u.id === userId);
+    if (!user) {
+      throw new Error("User not found.");
+    }
+
+    if (params.displayName !== undefined) {
+      const cleanDisplayName = params.displayName.trim();
+      if (cleanDisplayName.length > 48) {
+        throw new Error("Name must be 48 characters or fewer.");
+      }
+      user.displayName = cleanDisplayName;
+      runPgWrite("updateDisplayName", (p) =>
+        p.query("UPDATE users SET display_name = $1 WHERE id = $2", [cleanDisplayName, user.id])
+      );
+    }
+
+    if (params.newPassword) {
+      if (!params.currentPassword) {
+        throw new Error("Current password is required to set a new password.");
+      }
+      if (!verifyPassword(params.currentPassword, user.salt, user.passwordHash)) {
+        throw new Error("Current password is incorrect.");
+      }
+      if (params.newPassword.length < 6) {
+        throw new Error("New password must be at least 6 characters.");
+      }
+      const { salt, hash } = hashPassword(params.newPassword);
+      user.salt = salt;
+      user.passwordHash = hash;
+      runPgWrite("updateOwnPassword", (p) =>
+        p.query("UPDATE users SET salt = $1, password_hash = $2 WHERE id = $3", [
+          salt,
+          hash,
+          user.id,
+        ])
+      );
+    }
+
+    this.persist();
+    return toSafeUser(user);
+  }
+
+  public static adminUpdatePassword(targetId: string, newPassword: string): void {
+    this.ensureInitialized();
+    const target = this.users.find((u) => u.id === targetId);
+    if (!target) {
+      throw new Error("User not found.");
+    }
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error("Password must be at least 6 characters.");
+    }
+    const { salt, hash } = hashPassword(newPassword);
+    target.salt = salt;
+    target.passwordHash = hash;
+    this.persist();
+    runPgWrite("adminUpdatePassword", (p) =>
+      p.query("UPDATE users SET salt = $1, password_hash = $2 WHERE id = $3", [
+        salt,
+        hash,
+        target.id,
+      ])
+    );
   }
 
   public static deleteUser(targetId: string, requesterId: string): void {

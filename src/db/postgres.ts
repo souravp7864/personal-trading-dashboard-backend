@@ -15,11 +15,14 @@ CREATE TABLE IF NOT EXISTS app_settings (
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   username TEXT UNIQUE NOT NULL,
+  display_name TEXT NOT NULL DEFAULT '',
   role TEXT NOT NULL CHECK (role IN ('SUPER_ADMIN', 'ADMIN')),
   salt TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS telegram_configs (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -62,6 +65,19 @@ CREATE TABLE IF NOT EXISTS dedup_records (
   candle_time BIGINT NOT NULL,
   recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS pine_scripts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  creator_username TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL,
+  code TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_pine_scripts_user_updated
+  ON pine_scripts (user_id, updated_at DESC);
 `;
 
 export function isPostgresEnabled(): boolean {
