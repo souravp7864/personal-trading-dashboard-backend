@@ -7,6 +7,7 @@ import { TelegramService } from "./services/telegramService";
 import { SignalNotificationService } from "./services/signalNotificationService";
 import { SignalDeduplicationService } from "./services/signalDeduplicationService";
 import { AuthService, type SafeUser, type UserRole } from "./services/authService";
+import { initPostgres } from "./db/postgres";
 
 dotenv.config();
 
@@ -1151,9 +1152,24 @@ app.post("/api/telegram/dedup/clear", requireSuperAdmin, (_req, res) => {
 });
 
 // ── HTTP + WebSocket server ──────────────────────────────────────────
-const server = app.listen(PORT, () => {
-  console.log(`Backend running at http://localhost:${PORT}`);
-});
+const server = http.createServer(app);
+
+async function startServer() {
+  try {
+    await initPostgres();
+    await AuthService.initFromPostgres();
+    await SignalNotificationService.initFromPostgres();
+    await SignalDeduplicationService.initFromPostgres();
+  } catch (err) {
+    console.error("[Startup] Database initialization failed:", err);
+  }
+
+  server.listen(PORT, () => {
+    console.log(`Backend running at http://localhost:${PORT}`);
+  });
+}
+
+startServer();
 
 const wss = new WebSocket.Server({ server });
 

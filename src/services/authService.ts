@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+import { getPool, isPostgresEnabled, runPgWrite } from "../db/postgres";
 
 export type UserRole = "SUPER_ADMIN" | "ADMIN";
 
@@ -38,17 +39,25 @@ function ensureDataDir() {
   }
 }
 
+let cachedAuthSecret: string | null = null;
+
 function getAuthSecret(): string {
+  if (cachedAuthSecret) return cachedAuthSecret;
   if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim().length >= 16) {
-    return process.env.AUTH_SECRET.trim();
+    cachedAuthSecret = process.env.AUTH_SECRET.trim();
+    return cachedAuthSecret;
   }
   ensureDataDir();
   if (fs.existsSync(SECRET_FILE)) {
     const existing = fs.readFileSync(SECRET_FILE, "utf-8").trim();
-    if (existing.length >= 16) return existing;
+    if (existing.length >= 16) {
+      cachedAuthSecret = existing;
+      return existing;
+    }
   }
   const generated = crypto.randomBytes(32).toString("hex");
   fs.writeFileSync(SECRET_FILE, generated, "utf-8");
+  cachedAuthSecret = generated;
   return generated;
 }
 
@@ -77,6 +86,74 @@ function toSafeUser(user: StoredUser): SafeUser {
 export class AuthService {
   private static users: StoredUser[] = [];
   private static initialized = false;
+
+  public static async initFromPostgres(): Promise<void> {
+    const pool = getPool();
+    if (!isPostgresEnabled() || !pool) return;
+
+    if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim().length >= 16) {
+      cachedAuthSecret = process.env.AUTH_SECRET.trim();
+    } else {
+      const secretRes = await pool.query<{ value: string }>(
+        "SELECT value FROM app_settings WHERE key = 'auth_secret'"
+      );
+      if (secretRes.rows[0]?.value && secretRes.rows[0].value.length >= 16) {
+        cachedAuthSecret = secretRes.rows[0].value;
+      } else {
+        const generated = getAuthSecret();
+        await pool.query(
+          `INSERT INTO app_settings (key, value) VALUES ('auth_secret', $1)
+           ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+          [generated]
+        );
+        cachedAuthSecret = generated;
+      }
+    }
+
+    const res = await pool.query<{
+      id: string;
+      username: string;
+      role: UserRole;
+      salt: string;
+      password_hash: string;
+      created_at: Date | string;
+    }>("SELECT id, username, role, salt, password_hash, created_at FROM users ORDER BY created_at ASC");
+
+    this.users = res.rows.map((r) => ({
+      id: r.id,
+      username: r.username,
+      role: r.role,
+      salt: r.salt,
+      passwordHash: r.password_hash,
+      createdAt:
+        r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
+    }));
+
+    if (this.users.length === 0) {
+      const defaultUser = (process.env.SUPER_ADMIN_USERNAME || "superadmin").trim();
+      const defaultPass = process.env.SUPER_ADMIN_PASSWORD || "SuperAdmin@123";
+      const { salt, hash } = hashPassword(defaultPass);
+      const seeded: StoredUser = {
+        id: `usr_${crypto.randomUUID()}`,
+        username: defaultUser,
+        role: "SUPER_ADMIN",
+        salt,
+        passwordHash: hash,
+        createdAt: new Date().toISOString(),
+      };
+      this.users = [seeded];
+      await pool.query(
+        `INSERT INTO users (id, username, role, salt, password_hash, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [seeded.id, seeded.username, seeded.role, seeded.salt, seeded.passwordHash, seeded.createdAt]
+      );
+      console.log(
+        `[AuthService] Seeded default SUPER_ADMIN account ("${defaultUser}") in PostgreSQL.`
+      );
+    }
+
+    this.initialized = true;
+  }
 
   private static ensureInitialized() {
     if (this.initialized) return;
@@ -118,6 +195,7 @@ export class AuthService {
   }
 
   private static persist() {
+    if (isPostgresEnabled()) return;
     ensureDataDir();
     fs.writeFileSync(USERS_FILE, JSON.stringify(this.users, null, 2), "utf-8");
   }
@@ -222,6 +300,20 @@ export class AuthService {
     };
     this.users.push(newUser);
     this.persist();
+    runPgWrite("insertUser", (p) =>
+      p.query(
+        `INSERT INTO users (id, username, role, salt, password_hash, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          newUser.id,
+          newUser.username,
+          newUser.role,
+          newUser.salt,
+          newUser.passwordHash,
+          newUser.createdAt,
+        ]
+      )
+    );
     return toSafeUser(newUser);
   }
 
@@ -242,5 +334,6 @@ export class AuthService {
     }
     this.users = this.users.filter((u) => u.id !== targetId);
     this.persist();
+    runPgWrite("deleteUser", (p) => p.query("DELETE FROM users WHERE id = $1", [targetId]));
   }
 }

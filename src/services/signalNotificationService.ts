@@ -8,6 +8,7 @@ import fs from "fs";
 import path from "path";
 import { TelegramService, type SignalData } from "./telegramService";
 import { SignalDeduplicationService } from "./signalDeduplicationService";
+import { getPool, isPostgresEnabled, runPgWrite } from "../db/postgres";
 
 export interface TelegramConfig {
   botName?: string;
@@ -69,6 +70,84 @@ export class SignalNotificationService {
   private static configsByUser: Map<string, TelegramConfig> = new Map();
   private static historyByUser: Map<string, NotificationHistoryItem[]> = new Map();
   private static isInitialized = false;
+
+  public static async initFromPostgres(): Promise<void> {
+    const pool = getPool();
+    if (!isPostgresEnabled() || !pool) return;
+
+    const cfgRes = await pool.query<{
+      user_id: string;
+      bot_name: string;
+      bot_token: string;
+      chat_id: string;
+      enabled: boolean;
+      buy_enabled: boolean;
+      sell_enabled: boolean;
+    }>(
+      "SELECT user_id, bot_name, bot_token, chat_id, enabled, buy_enabled, sell_enabled FROM telegram_configs"
+    );
+    this.configsByUser.clear();
+    for (const row of cfgRes.rows) {
+      this.configsByUser.set(row.user_id, {
+        botName: row.bot_name || "",
+        botToken: row.bot_token || "",
+        chatId: row.chat_id || "",
+        enabled: row.enabled,
+        buyEnabled: row.buy_enabled,
+        sellEnabled: row.sell_enabled,
+      });
+    }
+
+    const histRes = await pool.query<{
+      id: string;
+      user_id: string;
+      crypto: string;
+      trading_pair: string;
+      signal_type: "BUY" | "SELL";
+      signal_price: number;
+      timeframe: string;
+      signal_time: string;
+      candle_timestamp: string | number;
+      indicator: string;
+      delivery_status: "success" | "failed" | "duplicate" | "disabled";
+      error_message: string | null;
+      telegram_message_id: string | number | null;
+      dedup_key: string;
+      created_at: Date | string;
+      retried_at: Date | string | null;
+    }>("SELECT * FROM notification_history ORDER BY created_at ASC");
+
+    this.historyByUser.clear();
+    for (const row of histRes.rows) {
+      const list = this.historyByUser.get(row.user_id) || [];
+      list.push({
+        id: row.id,
+        crypto: row.crypto,
+        tradingPair: row.trading_pair,
+        signalType: row.signal_type,
+        signalPrice: Number(row.signal_price),
+        timeframe: row.timeframe,
+        signalTime: row.signal_time,
+        candleTimestamp: Number(row.candle_timestamp),
+        indicator: row.indicator,
+        deliveryStatus: row.delivery_status,
+        errorMessage: row.error_message ?? undefined,
+        telegramMessageId:
+          row.telegram_message_id !== null ? Number(row.telegram_message_id) : undefined,
+        dedupKey: row.dedup_key,
+        createdAt:
+          row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+        retriedAt: row.retried_at
+          ? row.retried_at instanceof Date
+            ? row.retried_at.toISOString()
+            : String(row.retried_at)
+          : undefined,
+      });
+      this.historyByUser.set(row.user_id, list);
+    }
+
+    this.isInitialized = true;
+  }
 
   private static defaultConfig(): TelegramConfig {
     return {
@@ -149,6 +228,7 @@ export class SignalNotificationService {
   }
 
   private static persistConfig(): void {
+    if (isPostgresEnabled()) return;
     try {
       if (!fs.existsSync(this.DATA_DIR)) {
         fs.mkdirSync(this.DATA_DIR, { recursive: true });
@@ -161,6 +241,7 @@ export class SignalNotificationService {
   }
 
   private static persistHistory(): void {
+    if (isPostgresEnabled()) return;
     try {
       if (!fs.existsSync(this.DATA_DIR)) {
         fs.mkdirSync(this.DATA_DIR, { recursive: true });
@@ -240,7 +321,82 @@ export class SignalNotificationService {
     }
 
     this.persistConfig();
+    runPgWrite("upsertTelegramConfig", (p) =>
+      p.query(
+        `INSERT INTO telegram_configs (user_id, bot_name, bot_token, chat_id, enabled, buy_enabled, sell_enabled, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+         ON CONFLICT (user_id) DO UPDATE SET
+           bot_name = EXCLUDED.bot_name,
+           bot_token = EXCLUDED.bot_token,
+           chat_id = EXCLUDED.chat_id,
+           enabled = EXCLUDED.enabled,
+           buy_enabled = EXCLUDED.buy_enabled,
+           sell_enabled = EXCLUDED.sell_enabled,
+           updated_at = NOW()`,
+        [
+          userId,
+          cfg.botName || "",
+          cfg.botToken || "",
+          cfg.chatId || "",
+          cfg.enabled,
+          cfg.buyEnabled,
+          cfg.sellEnabled,
+        ]
+      )
+    );
     return this.getConfig(userId);
+  }
+
+  private static recordHistoryItem(userId: string, item: NotificationHistoryItem): void {
+    const userHistory = this.getUserHistoryList(userId);
+    userHistory.push(item);
+    this.persistHistory();
+    runPgWrite("insertHistory", (p) =>
+      p.query(
+        `INSERT INTO notification_history (
+          id, user_id, crypto, trading_pair, signal_type, signal_price, timeframe,
+          signal_time, candle_timestamp, indicator, delivery_status, error_message,
+          telegram_message_id, dedup_key, created_at, retried_at
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+        ON CONFLICT (id) DO NOTHING`,
+        [
+          item.id,
+          userId,
+          item.crypto,
+          item.tradingPair,
+          item.signalType,
+          item.signalPrice,
+          item.timeframe,
+          item.signalTime,
+          item.candleTimestamp,
+          item.indicator,
+          item.deliveryStatus,
+          item.errorMessage ?? null,
+          item.telegramMessageId ?? null,
+          item.dedupKey,
+          item.createdAt,
+          item.retriedAt ?? null,
+        ]
+      )
+    );
+  }
+
+  private static updateHistoryItem(item: NotificationHistoryItem): void {
+    this.persistHistory();
+    runPgWrite("updateHistory", (p) =>
+      p.query(
+        `UPDATE notification_history
+         SET delivery_status = $2, error_message = $3, telegram_message_id = $4, retried_at = $5
+         WHERE id = $1`,
+        [
+          item.id,
+          item.deliveryStatus,
+          item.errorMessage ?? null,
+          item.telegramMessageId ?? null,
+          item.retriedAt ?? null,
+        ]
+      )
+    );
   }
 
   /**
@@ -315,8 +471,7 @@ export class SignalNotificationService {
         dedupKey,
         createdAt: new Date().toISOString(),
       };
-      userHistory.push(historyItem);
-      this.persistHistory();
+      this.recordHistoryItem(userId, historyItem);
 
       return {
         success: false,
@@ -364,8 +519,7 @@ export class SignalNotificationService {
         dedupKey,
         createdAt: new Date().toISOString(),
       };
-      userHistory.push(historyItem);
-      this.persistHistory();
+      this.recordHistoryItem(userId, historyItem);
 
       return {
         success: false,
@@ -392,8 +546,7 @@ export class SignalNotificationService {
         dedupKey,
         createdAt: new Date().toISOString(),
       };
-      userHistory.push(historyItem);
-      this.persistHistory();
+      this.recordHistoryItem(userId, historyItem);
 
       return {
         success: false,
@@ -442,8 +595,7 @@ export class SignalNotificationService {
         dedupKey,
         createdAt: new Date().toISOString(),
       };
-      userHistory.push(historyItem);
-      this.persistHistory();
+      this.recordHistoryItem(userId, historyItem);
 
       return {
         success: true,
@@ -471,8 +623,7 @@ export class SignalNotificationService {
         dedupKey,
         createdAt: new Date().toISOString(),
       };
-      userHistory.push(historyItem);
-      this.persistHistory();
+      this.recordHistoryItem(userId, historyItem);
 
       return {
         success: false,
@@ -532,7 +683,7 @@ export class SignalNotificationService {
       item.telegramMessageId = tgRes.message_id;
       item.errorMessage = undefined;
       item.retriedAt = new Date().toISOString();
-      this.persistHistory();
+      this.updateHistoryItem(item);
 
       SignalDeduplicationService.recordSignal({
         key: item.dedupKey,
@@ -553,7 +704,7 @@ export class SignalNotificationService {
       const errMsg = err instanceof Error ? err.message : String(err);
       item.errorMessage = `Retry failed: ${errMsg}`;
       item.retriedAt = new Date().toISOString();
-      this.persistHistory();
+      this.updateHistoryItem(item);
 
       return {
         success: false,
@@ -571,5 +722,8 @@ export class SignalNotificationService {
     this.ensureStorage();
     this.historyByUser.set(userId, []);
     this.persistHistory();
+    runPgWrite("clearHistory", (p) =>
+      p.query("DELETE FROM notification_history WHERE user_id = $1", [userId])
+    );
   }
 }

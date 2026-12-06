@@ -15,6 +15,7 @@
 
 import fs from "fs";
 import path from "path";
+import { getPool, isPostgresEnabled, runPgWrite } from "../db/postgres";
 
 export interface DedupRecord {
   key: string;
@@ -30,6 +31,36 @@ export class SignalDeduplicationService {
   private static DEDUP_FILE = path.join(SignalDeduplicationService.DATA_DIR, "dedup_records.json");
   private static records: Map<string, DedupRecord> = new Map();
   private static isInitialized = false;
+
+  public static async initFromPostgres(): Promise<void> {
+    const pool = getPool();
+    if (!isPostgresEnabled() || !pool) return;
+
+    const res = await pool.query<{
+      key: string;
+      symbol: string;
+      signal_type: "BUY" | "SELL";
+      timeframe: string;
+      candle_time: string | number;
+      recorded_at: Date | string;
+    }>(
+      "SELECT key, symbol, signal_type, timeframe, candle_time, recorded_at FROM dedup_records ORDER BY recorded_at DESC LIMIT 5000"
+    );
+
+    this.records.clear();
+    for (const r of res.rows) {
+      this.records.set(r.key, {
+        key: r.key,
+        symbol: r.symbol,
+        signalType: r.signal_type,
+        timeframe: r.timeframe,
+        candleTime: Number(r.candle_time),
+        recordedAt:
+          r.recorded_at instanceof Date ? r.recorded_at.toISOString() : String(r.recorded_at),
+      });
+    }
+    this.isInitialized = true;
+  }
 
   private static ensureStorage(): void {
     if (this.isInitialized) return;
@@ -56,6 +87,7 @@ export class SignalDeduplicationService {
   }
 
   private static persist(): void {
+    if (isPostgresEnabled()) return;
     try {
       if (!fs.existsSync(this.DATA_DIR)) {
         fs.mkdirSync(this.DATA_DIR, { recursive: true });
@@ -124,6 +156,21 @@ export class SignalDeduplicationService {
 
     this.records.set(record.key, fullRecord);
     this.persist();
+    runPgWrite("recordSignal", (p) =>
+      p.query(
+        `INSERT INTO dedup_records (key, symbol, signal_type, timeframe, candle_time, recorded_at)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (key) DO NOTHING`,
+        [
+          fullRecord.key,
+          fullRecord.symbol,
+          fullRecord.signalType,
+          fullRecord.timeframe,
+          fullRecord.candleTime,
+          fullRecord.recordedAt,
+        ]
+      )
+    );
   }
 
   /**
@@ -132,7 +179,10 @@ export class SignalDeduplicationService {
   public static remove(key: string): boolean {
     this.ensureStorage();
     const deleted = this.records.delete(key);
-    if (deleted) this.persist();
+    if (deleted) {
+      this.persist();
+      runPgWrite("removeDedup", (p) => p.query("DELETE FROM dedup_records WHERE key = $1", [key]));
+    }
     return deleted;
   }
 
@@ -151,5 +201,6 @@ export class SignalDeduplicationService {
     this.ensureStorage();
     this.records.clear();
     this.persist();
+    runPgWrite("clearDedup", (p) => p.query("TRUNCATE TABLE dedup_records"));
   }
 }
