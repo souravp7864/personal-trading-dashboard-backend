@@ -1,0 +1,26 @@
+[
+  {
+    "id": "usr_f8e08a13-3adb-4411-a380-4d0095f60cba",
+    "username": "superadmin",
+    "role": "SUPER_ADMIN",
+    "salt": "47784b0664094021bc1724b4826900a0",
+    "passwordHash": "17b855d12684eb52fe2022ce22654be64fc96b1a4731d9d3a6845b07d21dd911939a52b32eac17b74c19f1e0ef13e1c080f5ac0dde5cf85ceae9a3d9b47ca38f",
+    "createdAt": "2026-12-02T10:59:54.087Z"
+  },
+  {
+    "id": "usr_7dce15ea-4b64-446d-ad65-da74b10ecd58",
+    "username": "admin",
+    "role": "ADMIN",
+    "salt": "a6b22df74bd3a1b47df144122c370a93",
+    "passwordHash": "8f7cc90364f86d6e8b431b6c1cc856fa7a73dc0c80b164ef3bfd5232287cee93f1cd0ccd717deb441c2c4eda8204f087ba1fbef14e9b64ce1e9dba70df2bcde3",
+    "createdAt": "2026-12-02T11:11:25.852Z"
+  },
+  {
+    "id": "usr_4cd3d46f-e05e-45a6-8c01-c0b9aea223e3",
+    "username": "admin2",
+    "role": "ADMIN",
+    "salt": "f8af1ad089d4020a5a839424b97e83ed",
+    "passwordHash": "f0f965bd30ea831971c4c50c43885385cffdfd60b027f1983a005d6c6f950449c70cd7b2696d1ce2486a79b4dd5c337cc4a64d991aa8b4b3dcecb54d5b305843",
+    "createdAt": "2026-12-03T07:29:13.506Z"
+  }
+]

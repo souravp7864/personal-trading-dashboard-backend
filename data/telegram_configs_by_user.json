@@ -1,0 +1,26 @@
+{
+  "usr_f8e08a13-3adb-4411-a380-4d0095f60cba": {
+    "botName": "@officialproduct_bot",
+    "botToken": "8507471476:AAHkLlfP4uZ8DwNsoffhDPQsfh61QoX9aZc",
+    "chatId": "2076563031",
+    "enabled": true,
+    "buyEnabled": true,
+    "sellEnabled": true
+  },
+  "usr_7dce15ea-4b64-446d-ad65-da74b10ecd58": {
+    "botName": "@Storm_self_bot",
+    "botToken": "9081125942:AAFyvvjp_LRoSHDQU_-A_UT2INR_FoZn8J4",
+    "chatId": "1452492501",
+    "enabled": true,
+    "buyEnabled": true,
+    "sellEnabled": true
+  },
+  "usr_4cd3d46f-e05e-45a6-8c01-c0b9aea223e3": {
+    "botName": "@Bhajan_Self_Bot",
+    "botToken": "9191652944:AAHE3Y3aF08Q3FZtNflRwTa1bFQxR42ZSJ4",
+    "chatId": "5849536848",
+    "enabled": true,
+    "buyEnabled": true,
+    "sellEnabled": true
+  }
+}

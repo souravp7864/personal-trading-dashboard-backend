@@ -1,0 +1,474 @@
+[
+  {
+    "key": "BINANCE:BTCUSDT:1H:EMA_CLOUD:BUY:1795867200",
+    "symbol": "BTCUSDT",
+    "signalType": "BUY",
+    "timeframe": "1H",
+    "candleTime": 1795867200,
+    "recordedAt": "2026-11-28T14:23:48.585Z"
+  },
+  {
+    "key": "BINANCE:SOLUSDT:1H:EMA_CLOUD___1H_BUY_SELL_SIGNAL:BUY:1795867200",
+    "symbol": "SOLUSDT",
+    "signalType": "BUY",
+    "timeframe": "1H",
+    "candleTime": 1795867200,
+    "recordedAt": "2026-11-28T14:40:41.205Z"
+  },
+  {
+    "key": "BINANCE:BNBUSDT:1H:EMA_CLOUD___1H_BUY_SELL_SIGNAL:SELL:1795870800",
+    "symbol": "BNBUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1795870800,
+    "recordedAt": "2026-11-28T14:40:40.700Z"
+  },
+  {
+    "key": "BINANCE:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL_SIGNAL:SELL:1795870800",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1795870800,
+    "recordedAt": "2026-11-28T14:40:41.722Z"
+  },
+  {
+    "key": "BINANCE:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL_SIGNAL:BUY:1795867200",
+    "symbol": "ETHUSDT",
+    "signalType": "BUY",
+    "timeframe": "1H",
+    "candleTime": 1795867200,
+    "recordedAt": "2026-11-28T14:40:42.229Z"
+  },
+  {
+    "key": "BINANCE:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL_SIGNAL:SELL:1795870800",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1795870800,
+    "recordedAt": "2026-11-28T14:40:43.707Z"
+  },
+  {
+    "key": "BINANCE:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL_SIGNAL:BUY:1795867200",
+    "symbol": "BTCUSDT",
+    "signalType": "BUY",
+    "timeframe": "1H",
+    "candleTime": 1795867200,
+    "recordedAt": "2026-11-28T14:40:43.228Z"
+  },
+  {
+    "key": "BINANCE:BTCUSDT:1H:EMA_CLOUD:BUY:1795874400",
+    "symbol": "BTCUSDT",
+    "signalType": "BUY",
+    "timeframe": "1H",
+    "candleTime": 1795874400,
+    "recordedAt": "2026-11-28T14:40:44.271Z"
+  },
+  {
+    "key": "BINANCE:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL_SIGNAL_V6:SELL:1796061600",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796061600,
+    "recordedAt": "2026-11-30T18:30:13.157Z"
+  },
+  {
+    "key": "BINANCE:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL_SIGNAL_V6:SELL:1796061600",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796061600,
+    "recordedAt": "2026-11-30T18:30:15.772Z"
+  },
+  {
+    "key": "BINANCE:XRPUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796205600",
+    "symbol": "XRPUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796205600,
+    "recordedAt": "2026-12-02T10:49:26.436Z"
+  },
+  {
+    "key": "BINANCE:SOLUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796205600",
+    "symbol": "SOLUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796205600,
+    "recordedAt": "2026-12-02T10:59:19.590Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:ADAUSDT:1H:EMA_CLOUD___1H_BUY_SELL_SIGNAL:BUY:1796209200",
+    "symbol": "ADAUSDT",
+    "signalType": "BUY",
+    "timeframe": "1H",
+    "candleTime": 1796209200,
+    "recordedAt": "2026-12-02T11:58:43.805Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:ADAUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:BUY:1796209200",
+    "symbol": "ADAUSDT",
+    "signalType": "BUY",
+    "timeframe": "1H",
+    "candleTime": 1796209200,
+    "recordedAt": "2026-12-02T12:00:32.862Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:ADAUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:BUY:1796211000",
+    "symbol": "ADAUSDT",
+    "signalType": "BUY",
+    "timeframe": "1H",
+    "candleTime": 1796211000,
+    "recordedAt": "2026-12-02T12:00:58.499Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:ADAUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:BUY:1796212800",
+    "symbol": "ADAUSDT",
+    "signalType": "BUY",
+    "timeframe": "1H",
+    "candleTime": 1796212800,
+    "recordedAt": "2026-12-02T12:37:05.479Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:EURUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796216400",
+    "symbol": "EURUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796216400,
+    "recordedAt": "2026-12-02T13:28:01.762Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796270400",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796270400,
+    "recordedAt": "2026-12-03T05:24:39.841Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796270400",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796270400,
+    "recordedAt": "2026-12-03T05:24:41.117Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796274000",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796274000,
+    "recordedAt": "2026-12-03T05:24:41.644Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796270400",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796270400,
+    "recordedAt": "2026-12-03T05:24:45.113Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796270400",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796270400,
+    "recordedAt": "2026-12-03T05:24:47.640Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796274000",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796274000,
+    "recordedAt": "2026-12-03T05:24:48.027Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796274000",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796274000,
+    "recordedAt": "2026-12-03T05:25:47.971Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796274000",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796274000,
+    "recordedAt": "2026-12-03T05:25:51.773Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796288400",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796288400,
+    "recordedAt": "2026-12-03T09:24:33.423Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796288400",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796288400,
+    "recordedAt": "2026-12-03T09:24:33.478Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796288400",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796288400,
+    "recordedAt": "2026-12-03T09:28:13.958Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796288400",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796288400,
+    "recordedAt": "2026-12-03T09:28:33.829Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:ADAUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796299200",
+    "symbol": "ADAUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796299200,
+    "recordedAt": "2026-12-03T12:11:33.549Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796299200",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796299200,
+    "recordedAt": "2026-12-03T12:12:03.213Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796299200",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796299200,
+    "recordedAt": "2026-12-03T12:12:33.638Z"
+  },
+  {
+    "key": "BINANCE:USR_4CD3D46F-E05E-45A6-8C01-C0B9AEA223E3:SOLUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796299200",
+    "symbol": "SOLUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796299200,
+    "recordedAt": "2026-12-03T12:13:24.916Z"
+  },
+  {
+    "key": "BINANCE:USR_4CD3D46F-E05E-45A6-8C01-C0B9AEA223E3:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796299200",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796299200,
+    "recordedAt": "2026-12-03T12:13:31.828Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:SOLUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796299200",
+    "symbol": "SOLUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796299200,
+    "recordedAt": "2026-12-03T12:13:33.295Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:SOLUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796299200",
+    "symbol": "SOLUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796299200,
+    "recordedAt": "2026-12-03T12:13:33.704Z"
+  },
+  {
+    "key": "BINANCE:USR_4CD3D46F-E05E-45A6-8C01-C0B9AEA223E3:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796299200",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796299200,
+    "recordedAt": "2026-12-03T12:17:26.737Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796299200",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796299200,
+    "recordedAt": "2026-12-03T12:17:33.786Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796299200",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796299200,
+    "recordedAt": "2026-12-03T12:17:33.802Z"
+  },
+  {
+    "key": "BINANCE:USR_4CD3D46F-E05E-45A6-8C01-C0B9AEA223E3:BNBUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796356800",
+    "symbol": "BNBUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796356800,
+    "recordedAt": "2026-12-04T05:16:35.440Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:BNBUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796356800",
+    "symbol": "BNBUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796356800,
+    "recordedAt": "2026-12-04T05:51:25.782Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:EURUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796364000",
+    "symbol": "EURUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796364000,
+    "recordedAt": "2026-12-04T06:58:32.071Z"
+  },
+  {
+    "key": "BINANCE:USR_4CD3D46F-E05E-45A6-8C01-C0B9AEA223E3:EURUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796364000",
+    "symbol": "EURUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796364000,
+    "recordedAt": "2026-12-04T07:18:13.038Z"
+  },
+  {
+    "key": "BINANCE:USR_4CD3D46F-E05E-45A6-8C01-C0B9AEA223E3:EURUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796367600",
+    "symbol": "EURUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796367600,
+    "recordedAt": "2026-12-04T07:31:14.372Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:EURUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796367600",
+    "symbol": "EURUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796367600,
+    "recordedAt": "2026-12-04T07:31:31.292Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796367600",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796367600,
+    "recordedAt": "2026-12-04T07:49:31.572Z"
+  },
+  {
+    "key": "BINANCE:USR_4CD3D46F-E05E-45A6-8C01-C0B9AEA223E3:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796367600",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796367600,
+    "recordedAt": "2026-12-04T07:49:31.588Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796367600",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796367600,
+    "recordedAt": "2026-12-04T07:50:31.546Z"
+  },
+  {
+    "key": "BINANCE:USR_4CD3D46F-E05E-45A6-8C01-C0B9AEA223E3:BNBUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796367600",
+    "symbol": "BNBUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796367600,
+    "recordedAt": "2026-12-04T07:50:31.587Z"
+  },
+  {
+    "key": "BINANCE:USR_4CD3D46F-E05E-45A6-8C01-C0B9AEA223E3:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796367600",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796367600,
+    "recordedAt": "2026-12-04T07:50:31.636Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:SOLUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796385600",
+    "symbol": "SOLUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796385600,
+    "recordedAt": "2026-12-04T13:00:21.732Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:SOLUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796385600",
+    "symbol": "SOLUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796385600,
+    "recordedAt": "2026-12-04T13:01:30.285Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:EURUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796385600",
+    "symbol": "EURUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796385600,
+    "recordedAt": "2026-12-04T13:14:17.665Z"
+  },
+  {
+    "key": "BINANCE:USR_F8E08A13-3ADB-4411-A380-4D0095F60CBA:XAUTUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:BUY:1796400000",
+    "symbol": "XAUTUSDT",
+    "signalType": "BUY",
+    "timeframe": "1H",
+    "candleTime": 1796400000,
+    "recordedAt": "2026-12-04T17:17:11.048Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:BTCUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796472000",
+    "symbol": "BTCUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796472000,
+    "recordedAt": "2026-12-05T13:00:04.480Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:SOLUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796472000",
+    "symbol": "SOLUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796472000,
+    "recordedAt": "2026-12-05T13:00:04.549Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:ETHUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796472000",
+    "symbol": "ETHUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796472000,
+    "recordedAt": "2026-12-05T13:00:05.701Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:EURUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796472000",
+    "symbol": "EURUSDT",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796472000,
+    "recordedAt": "2026-12-05T13:14:12.892Z"
+  },
+  {
+    "key": "BINANCE:USR_7DCE15EA-4B64-446D-AD65-DA74B10ECD58:EURUSD:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796472000",
+    "symbol": "EURUSD",
+    "signalType": "SELL",
+    "timeframe": "1H",
+    "candleTime": 1796472000,
+    "recordedAt": "2026-12-05T13:16:02.953Z"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "sig_1796208565661_9i5s7",
+    "crypto": "XRP",
+    "tradingPair": "XRP/USDT",
+    "signalType": "SELL",
+    "signalPrice": 0.9383,
+    "timeframe": "1H",
+    "signalTime": "2026-12-02 15:30:00 IST",
+    "candleTimestamp": 1796205600,
+    "indicator": "EMA Cloud + 1H BUY SELL + Previous High Low MTF",
+    "deliveryStatus": "success",
+    "telegramMessageId": 373,
+    "dedupKey": "BINANCE:XRPUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796205600",
+    "createdAt": "2026-12-02T10:49:26.438Z"
+  },
+  {
+    "id": "sig_1796209158855_qe80m",
+    "crypto": "Solana",
+    "tradingPair": "SOL/USDT",
+    "signalType": "SELL",
+    "signalPrice": 0.9383,
+    "timeframe": "1H",
+    "signalTime": "2026-12-02 15:30:00 IST",
+    "candleTimestamp": 1796205600,
+    "indicator": "EMA Cloud + 1H BUY SELL + Previous High Low MTF",
+    "deliveryStatus": "success",
+    "telegramMessageId": 374,
+    "dedupKey": "BINANCE:SOLUSDT:1H:EMA_CLOUD___1H_BUY_SELL___PREVIOUS_HIGH_LOW_MTF:SELL:1796205600",
+    "createdAt": "2026-12-02T10:59:19.591Z"
+  }
+]
