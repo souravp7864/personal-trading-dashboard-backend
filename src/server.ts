@@ -8,6 +8,7 @@ import { SignalNotificationService } from "./services/signalNotificationService"
 import { SignalDeduplicationService } from "./services/signalDeduplicationService";
 import { AuthService, type SafeUser, type UserRole } from "./services/authService";
 import { PineScriptService } from "./services/pineScriptService";
+import { UserWorkspaceService } from "./services/userWorkspaceService";
 import { initPostgres } from "./db/postgres";
 
 dotenv.config();
@@ -884,6 +885,22 @@ app.delete("/api/pine-scripts/:id", (req: AuthenticatedRequest, res) => {
   }
 });
 
+// ── Per-User Workspace & Settings Sync (PostgreSQL) ──────────────────
+app.get("/api/workspace", (req: AuthenticatedRequest, res) => {
+  return res.json({ workspace: UserWorkspaceService.getForUser(req.authUser!.id) });
+});
+
+app.put("/api/workspace", (req: AuthenticatedRequest, res) => {
+  try {
+    const patch = req.body && typeof req.body === "object" ? req.body : {};
+    const workspace = UserWorkspaceService.saveForUser(req.authUser!.id, patch);
+    return res.json({ workspace });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to save workspace.";
+    return res.status(400).json({ error: message });
+  }
+});
+
 // ── Active trading pairs (all currencies) ────────────────────────────
 app.get("/api/symbols", async (_req, res) => {
   // 1. Try Binance endpoints
@@ -1307,6 +1324,7 @@ async function startServer() {
     await initPostgres();
     await AuthService.initFromPostgres();
     await PineScriptService.initFromPostgres();
+    await UserWorkspaceService.initFromPostgres();
     await SignalNotificationService.initFromPostgres();
     await SignalDeduplicationService.initFromPostgres();
   } catch (err) {

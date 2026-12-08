@@ -78,6 +78,12 @@ CREATE TABLE IF NOT EXISTS pine_scripts (
 
 CREATE INDEX IF NOT EXISTS idx_pine_scripts_user_updated
   ON pine_scripts (user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS user_workspaces (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  workspace_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 export function isPostgresEnabled(): boolean {
