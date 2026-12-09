@@ -3,7 +3,9 @@ import path from "path";
 import { getPool, isPostgresEnabled, runPgWrite } from "../db/postgres";
 
 export interface UserWorkspace {
+  marketMode?: "crypto" | "indian";
   watchlist?: string[];
+  indianWatchlist?: string[];
   layoutId?: string;
   syncOptions?: Record<string, unknown>;
   panes?: unknown[];
@@ -97,7 +99,11 @@ export class UserWorkspaceService {
 
     const next: UserWorkspace = {
       ...current,
+      ...(patch.marketMode !== undefined ? { marketMode: patch.marketMode } : {}),
       ...(patch.watchlist !== undefined ? { watchlist: patch.watchlist } : {}),
+      ...(patch.indianWatchlist !== undefined
+        ? { indianWatchlist: patch.indianWatchlist }
+        : {}),
       ...(patch.layoutId !== undefined ? { layoutId: patch.layoutId } : {}),
       ...(patch.syncOptions !== undefined ? { syncOptions: patch.syncOptions } : {}),
       ...(patch.panes !== undefined ? { panes: patch.panes } : {}),

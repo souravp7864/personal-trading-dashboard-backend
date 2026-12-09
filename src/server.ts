@@ -10,6 +10,9 @@ import { AuthService, type SafeUser, type UserRole } from "./services/authServic
 import { PineScriptService } from "./services/pineScriptService";
 import { UserWorkspaceService } from "./services/userWorkspaceService";
 import { initPostgres } from "./db/postgres";
+import indianMarketRouter from "./routes/indianMarket";
+import { isIndianSymbol } from "./services/indianMarket/symbolService";
+import { getIndianKlines, getIndianQuote } from "./services/indianMarket/marketDataService";
 
 dotenv.config();
 
@@ -136,7 +139,7 @@ async function cachedFetch<T>(
 }
 
 function cleanSymbol(value: unknown): string {
-  return String(value ?? "BTCUSDT").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return String(value ?? "BTCUSDT").toUpperCase().replace(/[^A-Z0-9.^&!-]/g, "");
 }
 
 function cleanInterval(value: unknown): string {
@@ -173,6 +176,11 @@ const FOREX_FIAT_CODES = new Set([
 ]);
 
 const FOREX_PAIRS: { symbol: string; baseAsset: string; quoteAsset: string }[] = [
+  { symbol: "NASDAQ", baseAsset: "NASDAQ", quoteAsset: "USD" },
+  { symbol: "US100", baseAsset: "US100", quoteAsset: "USD" },
+  { symbol: "DJI", baseAsset: "DJI", quoteAsset: "USD" },
+  { symbol: "US30", baseAsset: "US30", quoteAsset: "USD" },
+  { symbol: "DXY", baseAsset: "DXY", quoteAsset: "USD" },
   { symbol: "GOLD", baseAsset: "GOLD", quoteAsset: "USD" },
   { symbol: "XAUUSD", baseAsset: "XAU", quoteAsset: "USD" },
   { symbol: "SILVER", baseAsset: "SILVER", quoteAsset: "USD" },
@@ -206,6 +214,11 @@ const FOREX_PAIRS: { symbol: string; baseAsset: string; quoteAsset: string }[] =
 ];
 
 const YAHOO_SYMBOL_MAP: Record<string, string> = {
+  NASDAQ: "NQ=F",
+  US100: "NQ=F",
+  DJI: "YM=F",
+  US30: "YM=F",
+  DXY: "DX-Y.NYB",
   GOLD: "GC=F",
   XAUUSD: "GC=F",
   SILVER: "SI=F",
@@ -766,6 +779,9 @@ app.post("/api/auth/login", rateLimiter(30), (req, res) => {
   return res.json(result);
 });
 
+// Public Indian Stock Market endpoints (no API keys or authentication required)
+app.use("/api/indian-market", rateLimiter(120), indianMarketRouter);
+
 // Protect all other /api/* routes behind authentication
 app.use("/api", (req: AuthenticatedRequest, res, next) => {
   const token = extractBearerToken(req);
@@ -968,6 +984,9 @@ app.get("/api/klines", async (req, res) => {
   const cacheKey = `klines:${symbol}:${interval}:${limit}:${endTime ?? "live"}`;
   try {
     const candles = await cachedFetch(cacheKey, 10_000, async () => {
+      if (isIndianSymbol(symbol)) {
+        return getIndianKlines(symbol, interval, limit, endTime);
+      }
       if (isGoldSymbol(symbol)) {
         return fetchSpotGoldKlines(symbol, interval, limit, endTime);
       }
@@ -1042,6 +1061,9 @@ app.get("/api/ticker24h", async (req, res) => {
 
   try {
     const ticker = await cachedFetch(`ticker:${symbol}`, 5_000, async () => {
+      if (isIndianSymbol(symbol)) {
+        return getIndianQuote(symbol);
+      }
       if (isGoldSymbol(symbol)) {
         return fetchSpotGoldTicker(symbol);
       }
@@ -1354,14 +1376,34 @@ wss.on("connection", (client: WebSocket, request: http.IncomingMessage) => {
   let forexPollTimer: NodeJS.Timeout | null = null;
   let isClosed = false;
 
-  // Forex / Gold pairs: poll live price every 5 seconds for live candle updates
-  if (isForexSymbol(symbol)) {
+  // Indian Market & Forex / Gold pairs: poll live/latest price periodically
+  if (isIndianSymbol(symbol) || isForexSymbol(symbol)) {
     let liveGoldCandle: OhlcvCandle | null = null;
     const intervalSec = intervalToSeconds(interval);
 
     const pushLatestForexCandle = async () => {
       if (isClosed || client.readyState !== WebSocket.OPEN) return;
       try {
+        if (isIndianSymbol(symbol)) {
+          const [candles, quote] = await Promise.all([
+            getIndianKlines(symbol, interval, 2),
+            getIndianQuote(symbol).catch(() => null),
+          ]);
+          const latest = candles[candles.length - 1];
+          if (latest && client.readyState === WebSocket.OPEN) {
+            const livePrice =
+              quote && Number.isFinite(quote.lastPrice) ? quote.lastPrice : latest.close;
+            client.send(
+              JSON.stringify({
+                ...latest,
+                high: Math.max(latest.high, livePrice),
+                low: Math.min(latest.low, livePrice),
+                close: livePrice,
+              })
+            );
+          }
+          return;
+        }
         if (isGoldSymbol(symbol)) {
           const metal = getSpotMetalMeta(symbol)!;
           const [candles, spot] = await Promise.all([
