@@ -229,6 +229,8 @@ const INDEX_VOLUME_PROXY: Record<string, string> = {
   "NIFTY1!": "NIFTYBEES.NS",
   "^NSEBANK": "BANKBEES.NS",
   "BANKNIFTY1!": "BANKBEES.NS",
+  "^BSESN": "SENSEXETF.NS",
+  "SENSEX1!": "SENSEXETF.NS",
   "^CNXIT": "ITBEES.NS",
 };
 
