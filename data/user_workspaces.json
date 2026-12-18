@@ -1,0 +1,1052 @@
+{
+  "usr_f8e08a13-3adb-4411-a380-4d0095f60cba": {
+    "marketMode": "crypto",
+    "watchlist": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "^NSEI",
+      "GOLD",
+      "SILVER",
+      "USDINR",
+      "USDJPY"
+    ],
+    "indianWatchlist": [
+      "BTCUSDT",
+      "^NSEI",
+      "RELIANCE.NS"
+    ],
+    "layoutId": "1",
+    "syncOptions": {
+      "symbol": true,
+      "interval": false,
+      "crosshair": false,
+      "time": false,
+      "indicators": false,
+      "chartType": false
+    },
+    "panes": [
+      {
+        "id": "pane_0",
+        "symbol": "BTCUSDT",
+        "interval": "1h",
+        "chartType": "candles",
+        "activeIndicators": [
+          {
+            "name": "Volume",
+            "defId": "volume",
+            "colors": {
+              "ma": "#2962ff",
+              "up": "#ffffff",
+              "down": "#000000"
+            },
+            "params": {
+              "showMA": true,
+              "maPeriod": 20
+            },
+            "visible": true,
+            "category": "volume",
+            "precision": "Default",
+            "shortName": "Vol",
+            "instanceId": "volume_1796985597116",
+            "showPaneLabels": true,
+            "visibilityRules": {
+              "days": {
+                "max": 366,
+                "min": 1,
+                "enabled": true
+              },
+              "hours": {
+                "max": 24,
+                "min": 1,
+                "enabled": true
+              },
+              "ticks": true,
+              "weeks": {
+                "max": 52,
+                "min": 1,
+                "enabled": true
+              },
+              "months": {
+                "max": 12,
+                "min": 1,
+                "enabled": true
+              },
+              "ranges": true,
+              "minutes": {
+                "max": 59,
+                "min": 1,
+                "enabled": true
+              },
+              "seconds": {
+                "max": 59,
+                "min": 1,
+                "enabled": true
+              }
+            }
+          },
+          {
+            "name": "EMA Cloud + 1H BUY SELL + Previous High Low MTF",
+            "defId": "pine_custom",
+            "colors": {
+              "line": "#2962ff"
+            },
+            "params": {},
+            "visible": true,
+            "category": "overlay",
+            "inputDefs": [
+              {
+                "id": "input_1",
+                "name": "Show EMA 100",
+                "type": "bool",
+                "defval": true,
+                "group": "EMA 100 Settings"
+              },
+              {
+                "id": "input_2",
+                "name": "EMA Length",
+                "type": "int",
+                "defval": 100,
+                "minval": 1,
+                "group": "EMA 100 Settings"
+              },
+              {
+                "id": "input_3",
+                "name": "EMA Color",
+                "type": "color",
+                "defval": "#ff9800",
+                "group": "EMA 100 Settings"
+              },
+              {
+                "id": "input_4",
+                "name": "Line Width",
+                "type": "int",
+                "defval": 2,
+                "minval": 1,
+                "maxval": 5,
+                "group": "EMA 100 Settings"
+              },
+              {
+                "id": "input_5",
+                "name": "Show EMA 200",
+                "type": "bool",
+                "defval": true,
+                "group": "EMA 200 Settings"
+              },
+              {
+                "id": "input_6",
+                "name": "EMA Length",
+                "type": "int",
+                "defval": 200,
+                "minval": 1,
+                "group": "EMA 200 Settings"
+              },
+              {
+                "id": "input_7",
+                "name": "EMA Color",
+                "type": "color",
+                "defval": "#ab47bc",
+                "group": "EMA 200 Settings"
+              },
+              {
+                "id": "input_8",
+                "name": "Line Width",
+                "type": "int",
+                "defval": 2,
+                "minval": 1,
+                "maxval": 5,
+                "group": "EMA 200 Settings"
+              },
+              {
+                "id": "input_9",
+                "name": "Volume MA Length",
+                "type": "int",
+                "defval": 13,
+                "minval": 1,
+                "group": "Volume Settings"
+              },
+              {
+                "id": "input_10",
+                "name": "Show BUY/SELL Signals",
+                "type": "bool",
+                "defval": true,
+                "group": "BUY / SELL Signal Settings"
+              },
+              {
+                "id": "input_11",
+                "name": "Daily",
+                "type": "bool",
+                "defval": true,
+                "group": "Daily",
+                "inline": "D"
+              },
+              {
+                "id": "input_12",
+                "name": "",
+                "type": "string",
+                "defval": "Solid",
+                "group": "Daily",
+                "inline": "D",
+                "options": [
+                  "Solid",
+                  "Dashed",
+                  "Dotted"
+                ]
+              },
+              {
+                "id": "input_13",
+                "name": "",
+                "type": "color",
+                "defval": "#2962ff",
+                "group": "Daily",
+                "inline": "D"
+              },
+              {
+                "id": "input_14",
+                "name": "Weekly",
+                "type": "bool",
+                "defval": true,
+                "group": "Weekly",
+                "inline": "W"
+              },
+              {
+                "id": "input_15",
+                "name": "",
+                "type": "string",
+                "defval": "Dashed",
+                "group": "Weekly",
+                "inline": "W",
+                "options": [
+                  "Solid",
+                  "Dashed",
+                  "Dotted"
+                ]
+              },
+              {
+                "id": "input_16",
+                "name": "",
+                "type": "color",
+                "defval": "#2962ff",
+                "group": "Weekly",
+                "inline": "W"
+              },
+              {
+                "id": "input_17",
+                "name": "Monthly",
+                "type": "bool",
+                "defval": true,
+                "group": "Monthly",
+                "inline": "M"
+              },
+              {
+                "id": "input_18",
+                "name": "",
+                "type": "string",
+                "defval": "Dashed",
+                "group": "Monthly",
+                "inline": "M",
+                "options": [
+                  "Solid",
+                  "Dashed",
+                  "Dotted"
+                ]
+              },
+              {
+                "id": "input_19",
+                "name": "",
+                "type": "color",
+                "defval": "#2962ff",
+                "group": "Monthly",
+                "inline": "M"
+              }
+            ],
+            "shortName": "EMA CLOUD ",
+            "instanceId": "pine_1797091422346",
+            "pineScript": "\n //@version=6\nindicator(\"EMA Cloud + 1H BUY SELL + Previous High Low MTF\", overlay=true, behind_chart=true, max_lines_count=20, max_labels_count=20)\n\n//==================================================\n// 1. 17 & 21 EMA DYNAMIC CLOUD\n//==================================================\n\nema17 = ta.ema(close, 17)\nema21 = ta.ema(close, 21)\n\nbullish = ema17 > ema21\ntrendColor = bullish ? color.blue : color.red\n\np1 = plot(ema17, title=\"17 EMA\", color=trendColor, linewidth=2)\np2 = plot(ema21, title=\"21 EMA\", color=trendColor, linewidth=2)\n\nfill(p1, p2, color=color.new(trendColor, 0), title=\"17-21 EMA Cloud\")\n\n//==================================================\n// 2. 13 & 14 EMA FIXED COLOR CLOUD\n//==================================================\n\nema13 = ta.ema(close, 13)\nema14 = ta.ema(close, 14)\n\np3 = plot(ema13, title=\"13 EMA\", color=color.blue, linewidth=1)\np4 = plot(ema14, title=\"14 EMA\", color=color.red, linewidth=1)\n\nfill(p3, p4, color=color.new(color.yellow, 0), title=\"13-14 EMA Cloud\")\n\n//==================================================\n// 3. EMA 100 SETTINGS\n//==================================================\n\ng100 = \"EMA 100 Settings\"\n\nshow100 = input.bool(true, \"Show EMA 100\", group=g100)\nlen100 = input.int(100, \"EMA Length\", minval=1, group=g100)\ncol100 = input.color(color.orange, \"EMA Color\", group=g100)\nwid100 = input.int(2, \"Line Width\", minval=1, maxval=5, group=g100)\n\nema100 = ta.ema(close, len100)\n\nplot(show100 ? ema100 : na, title=\"EMA 100\", color=col100, linewidth=wid100)\n\n//==================================================\n// 4. EMA 200 SETTINGS\n//==================================================\n\ng200 = \"EMA 200 Settings\"\n\nshow200 = input.bool(true, \"Show EMA 200\", group=g200)\nlen200 = input.int(200, \"EMA Length\", minval=1, group=g200)\ncol200 = input.color(color.purple, \"EMA Color\", group=g200)\nwid200 = input.int(2, \"Line Width\", minval=1, maxval=5, group=g200)\n\nema200 = ta.ema(close, len200)\n\nplot(show200 ? ema200 : na, title=\"EMA 200\", color=col200, linewidth=wid200)\n\n//==================================================\n// 5. VOLUME SETTINGS\n//==================================================\n\ngVol = \"Volume Settings\"\n\nvolMALength = input.int(13, \"Volume MA Length\", minval=1, group=gVol)\n\nvolMA = ta.sma(volume, volMALength)\n\nvolumeCondition = volume > volume[1] and volume > volMA\n\n//==================================================\n// 6. TIMEFRAME CONDITION\n//==================================================\n\nisOneHour = timeframe.isminutes and timeframe.multiplier == 60\n\n//==================================================\n// 7. BUY CONDITIONS\n//==================================================\n\ngreenCandle = close > open\n\nbreakPreviousHigh = close > high[1]\n\nbullishTrend = close > ema100 and ema100 > ema200\n\nbuySignal = isOneHour and barstate.isconfirmed and greenCandle and breakPreviousHigh and bullishTrend and volumeCondition\n\n//==================================================\n// 8. SELL CONDITIONS\n//==================================================\n\nredCandle = close < open\n\nbreakPreviousLow = close < low[1]\n\nbearishTrend = close < ema100 and ema100 < ema200\n\nsellSignal = isOneHour and barstate.isconfirmed and redCandle and breakPreviousLow and bearishTrend and volumeCondition\n\n//==================================================\n// 9. BUY / SELL SIGNAL DISPLAY\n//==================================================\n\ngSignal = \"BUY / SELL Signal Settings\"\n\nshowSignals = input.bool(true, \"Show BUY/SELL Signals\", group=gSignal)\n\nplotshape(showSignals and buySignal, title=\"BUY Signal\", style=shape.labelup, location=location.belowbar, color=color.green, text=\"BUY\", textcolor=color.white, size=size.normal)\n\nplotshape(showSignals and sellSignal, title=\"SELL Signal\", style=shape.labeldown, location=location.abovebar, color=color.red, text=\"SELL\", textcolor=color.white, size=size.normal)\n\n//==================================================\n// 10. ALERT CONDITIONS\n//==================================================\n\nalertcondition(buySignal, title=\"BUY Alert\", message=\"BUY Signal: 1H EMA + Volume Confirmation\")\n\nalertcondition(sellSignal, title=\"SELL Alert\", message=\"SELL Signal: 1H EMA + Volume Confirmation\")\n\n//==================================================\n// 11. PREVIOUS HIGH & LOW MTF SETTINGS\n//==================================================\n\ngroupDaily = \"Daily\"\ngroupWeekly = \"Weekly\"\ngroupMonthly = \"Monthly\"\n\n// Daily Settings\n\nshowDaily = input.bool(true, \"Daily\", group=groupDaily, inline=\"D\")\ndailyStyle = input.string(\"Solid\", \"\", options=[\"Solid\", \"Dashed\", \"Dotted\"], group=groupDaily, inline=\"D\")\ndailyColor = input.color(color.blue, \"\", group=groupDaily, inline=\"D\")\n\n// Weekly Settings\n\nshowWeekly = input.bool(true, \"Weekly\", group=groupWeekly, inline=\"W\")\nweeklyStyle = input.string(\"Dashed\", \"\", options=[\"Solid\", \"Dashed\", \"Dotted\"], group=groupWeekly, inline=\"W\")\nweeklyColor = input.color(color.blue, \"\", group=groupWeekly, inline=\"W\")\n\n// Monthly Settings\n\nshowMonthly = input.bool(true, \"Monthly\", group=groupMonthly, inline=\"M\")\nmonthlyStyle = input.string(\"Dashed\", \"\", options=[\"Solid\", \"Dashed\", \"Dotted\"], group=groupMonthly, inline=\"M\")\nmonthlyColor = input.color(color.blue, \"\", group=groupMonthly, inline=\"M\")\n\n//==================================================\n// 12. CORRECTED LINE STYLE FUNCTION\n//==================================================\n\ngetStyle(string s) =>\n    switch s\n        \"Dashed\" => line.style_dashed\n        \"Dotted\" => line.style_dotted\n        => line.style_solid\n\n//==================================================\n// 13. PREVIOUS PERIOD VALUES\n//==================================================\n\npdh = request.security(syminfo.tickerid, \"D\", high[1], lookahead=barmerge.lookahead_on)\npdl = request.security(syminfo.tickerid, \"D\", low[1], lookahead=barmerge.lookahead_on)\n\npwh = request.security(syminfo.tickerid, \"W\", high[1], lookahead=barmerge.lookahead_on)\npwl = request.security(syminfo.tickerid, \"W\", low[1], lookahead=barmerge.lookahead_on)\n\npmh = request.security(syminfo.tickerid, \"M\", high[1], lookahead=barmerge.lookahead_on)\npml = request.security(syminfo.tickerid, \"M\", low[1], lookahead=barmerge.lookahead_on)\n\n//==================================================\n// 14. PERIOD CHANGE\n//==================================================\n\nnewDay = timeframe.change(\"D\")\nnewWeek = timeframe.change(\"W\")\nnewMonth = timeframe.change(\"M\")\n\n//==================================================\n// 15. DAILY PREVIOUS HIGH & LOW\n//==================================================\n\nvar line pdhLine = na\nvar line pdlLine = na\n\nvar label pdhLabel = na\nvar label pdlLabel = na\n\nif showDaily and not na(pdh) and not na(pdl)\n    if newDay or na(pdhLine)\n        line.delete(pdhLine)\n        line.delete(pdlLine)\n\n        label.delete(pdhLabel)\n        label.delete(pdlLabel)\n\n        pdhLine := line.new(bar_index, pdh, bar_index, pdh, color=dailyColor, style=getStyle(dailyStyle), width=1)\n        pdlLine := line.new(bar_index, pdl, bar_index, pdl, color=dailyColor, style=getStyle(dailyStyle), width=1)\n\n        pdhLabel := label.new(bar_index, pdh, \"PDH\", style=label.style_label_left, color=color.new(color.white, 100), textcolor=dailyColor, size=size.small)\n        pdlLabel := label.new(bar_index, pdl, \"PDL\", style=label.style_label_left, color=color.new(color.white, 100), textcolor=dailyColor, size=size.small)\n\n    line.set_xy2(pdhLine, bar_index, pdh)\n    line.set_xy2(pdlLine, bar_index, pdl)\n\n    label.set_xy(pdhLabel, bar_index, pdh)\n    label.set_xy(pdlLabel, bar_index, pdl)\n\n//==================================================\n// 16. WEEKLY PREVIOUS HIGH & LOW\n//==================================================\n\nvar line pwhLine = na\nvar line pwlLine = na\n\nvar label pwhLabel = na\nvar label pwlLabel = na\n\nif showWeekly and not na(pwh) and not na(pwl)\n    if newWeek or na(pwhLine)\n        line.delete(pwhLine)\n        line.delete(pwlLine)\n\n        label.delete(pwhLabel)\n        label.delete(pwlLabel)\n\n        pwhLine := line.new(bar_index, pwh, bar_index, pwh, color=weeklyColor, style=getStyle(weeklyStyle), width=1)\n        pwlLine := line.new(bar_index, pwl, bar_index, pwl, color=weeklyColor, style=getStyle(weeklyStyle), width=1)\n\n        pwhLabel := label.new(bar_index, pwh, \"PWH\", style=label.style_label_left, color=color.new(color.white, 100), textcolor=weeklyColor, size=size.small)\n        pwlLabel := label.new(bar_index, pwl, \"PWL\", style=label.style_label_left, color=color.new(color.white, 100), textcolor=weeklyColor, size=size.small)\n\n    line.set_xy2(pwhLine, bar_index, pwh)\n    line.set_xy2(pwlLine, bar_index, pwl)\n\n    label.set_xy(pwhLabel, bar_index, pwh)\n    label.set_xy(pwlLabel, bar_index, pwl)\n\n//==================================================\n// 17. MONTHLY PREVIOUS HIGH & LOW\n//==================================================\n\nvar line pmhLine = na\nvar line pmlLine = na\n\nvar label pmhLabel = na\nvar label pmlLabel = na\n\nif showMonthly and not na(pmh) and not na(pml)\n    if newMonth or na(pmhLine)\n        line.delete(pmhLine)\n        line.delete(pmlLine)\n\n        label.delete(pmhLabel)\n        label.delete(pmlLabel)\n\n        pmhLine := line.new(bar_index, pmh, bar_index, pmh, color=monthlyColor, style=getStyle(monthlyStyle), width=1)\n        pmlLine := line.new(bar_index, pml, bar_index, pml, color=monthlyColor, style=getStyle(monthlyStyle), width=1)\n\n        pmhLabel := label.new(bar_index, pmh, \"PMH\", style=label.style_label_left, color=color.new(color.white, 100), textcolor=monthlyColor, size=size.small)\n        pmlLabel := label.new(bar_index, pml, \"PML\", style=label.style_label_left, color=color.new(color.white, 100), textcolor=monthlyColor, size=size.small)\n\n    line.set_xy2(pmhLine, bar_index, pmh)\n    line.set_xy2(pmlLine, bar_index, pml)\n\n    label.set_xy(pmhLabel, bar_index, pmh)\n    label.set_xy(pmlLabel, bar_index, pml)\n\n//==================================================\n// 18. HIDE DISABLED LEVELS\n//==================================================\n\n// Hide Daily\n\nif not showDaily\n    line.delete(pdhLine)\n    line.delete(pdlLine)\n\n    label.delete(pdhLabel)\n    label.delete(pdlLabel)\n\n    pdhLine := na\n    pdlLine := na\n\n    pdhLabel := na\n    pdlLabel := na\n\n// Hide Weekly\n\nif not showWeekly\n    line.delete(pwhLine)\n    line.delete(pwlLine)\n\n    label.delete(pwhLabel)\n    label.delete(pwlLabel)\n\n    pwhLine := na\n    pwlLine := na\n\n    pwhLabel := na\n    pwlLabel := na\n\n// Hide Monthly\n\nif not showMonthly\n    line.delete(pmhLine)\n    line.delete(pmlLine)\n\n    label.delete(pmhLabel)\n    label.delete(pmlLabel)\n\n    pmhLine := na\n    pmlLine := na\n\n    pmhLabel := na\n    pmlLabel := na\n",
+            "customFills": [
+              {
+                "plot1Id": "p1",
+                "plot2Id": "p2",
+                "color": "rgba(239, 83, 80, 1.00)",
+                "title": "17-21 EMA Cloud"
+              },
+              {
+                "plot1Id": "p3",
+                "plot2Id": "p4",
+                "color": "rgba(255, 235, 59, 1.00)",
+                "title": "13-14 EMA Cloud"
+              }
+            ],
+            "customPlots": [
+              {
+                "id": "p1",
+                "title": "17 EMA",
+                "color": "#2962ff",
+                "lineWidth": 2,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p2",
+                "title": "21 EMA",
+                "color": "#2962ff",
+                "lineWidth": 2,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p3",
+                "title": "13 EMA",
+                "color": "#2962ff",
+                "lineWidth": 1,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p4",
+                "title": "14 EMA",
+                "color": "#ef5350",
+                "lineWidth": 1,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p5",
+                "title": "EMA 100",
+                "color": "#ff9800",
+                "lineWidth": 2,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p6",
+                "title": "EMA 200",
+                "color": "#ab47bc",
+                "lineWidth": 2,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "line_1",
+                "title": "PDH",
+                "color": "#2962ff",
+                "lineWidth": 1,
+                "lineStyle": "solid",
+                "autoscale": false,
+                "data": [],
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "line_2",
+                "title": "PDL",
+                "color": "#2962ff",
+                "lineWidth": 1,
+                "lineStyle": "solid",
+                "autoscale": false,
+                "data": [],
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "line_5",
+                "title": "PWH",
+                "color": "#2962ff",
+                "lineWidth": 1,
+                "lineStyle": "dashed",
+                "autoscale": false,
+                "data": [],
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "line_6",
+                "title": "PWL",
+                "color": "#2962ff",
+                "lineWidth": 1,
+                "lineStyle": "dashed",
+                "autoscale": false,
+                "data": [],
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "line_9",
+                "title": "PMH",
+                "color": "#2962ff",
+                "lineWidth": 1,
+                "lineStyle": "dashed",
+                "autoscale": false,
+                "data": [],
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "line_10",
+                "title": "PML",
+                "color": "#2962ff",
+                "lineWidth": 1,
+                "lineStyle": "dashed",
+                "autoscale": false,
+                "data": [],
+                "plotType": "line",
+                "visible": true
+              }
+            ],
+            "diagnostics": {
+              "version": 6,
+              "timeframe": "60",
+              "is1H": true,
+              "confirmed": true,
+              "ema100Val": 45307.61405878938,
+              "ema200Val": 46233.61546706772,
+              "currentClose": 45388.85,
+              "currentOpen": 45472.46,
+              "currentHigh": 45579.25,
+              "currentLow": 45218.1,
+              "currentVolume": 344.10314,
+              "prevHigh": 45964.38,
+              "prevLow": 45050.23,
+              "prevVolume": 1625.16795,
+              "greenCandle": false,
+              "redCandle": true,
+              "breakoutHigh": false,
+              "breakoutLow": false,
+              "bullishTrend": false,
+              "bearishTrend": false,
+              "volCondition": false,
+              "buyCondition": false,
+              "sellCondition": false,
+              "totalBuySignals": 0,
+              "totalSellSignals": 94,
+              "conditions": [
+                {
+                  "name": "1-Hour Timeframe",
+                  "value": true,
+                  "details": "timeframe=60 (60m)"
+                },
+                {
+                  "name": "Confirmed Candle",
+                  "value": true,
+                  "details": "barstate.isconfirmed"
+                },
+                {
+                  "name": "Green Candle",
+                  "value": false,
+                  "details": "Close (45388.85) > Open (45472.46)"
+                },
+                {
+                  "name": "Red Candle",
+                  "value": true,
+                  "details": "Close (45388.85) < Open (45472.46)"
+                },
+                {
+                  "name": "Breakout High",
+                  "value": false,
+                  "details": "Close (45388.85) > Prev High (45964.38)"
+                },
+                {
+                  "name": "Breakout Low",
+                  "value": false,
+                  "details": "Close (45388.85) < Prev Low (45050.23)"
+                },
+                {
+                  "name": "Bullish Trend",
+                  "value": false,
+                  "details": "EMA100 (45307.61) > EMA200 (46233.62)"
+                },
+                {
+                  "name": "Bearish Trend",
+                  "value": false,
+                  "details": "EMA100 (45307.61) < EMA200 (46233.62)"
+                },
+                {
+                  "name": "Volume Condition",
+                  "value": false,
+                  "details": "Vol (344.10314) > PrevVol (1625.16795)"
+                },
+                {
+                  "name": "BUY Condition",
+                  "value": false,
+                  "details": "Conditions not met"
+                },
+                {
+                  "name": "SELL Condition",
+                  "value": false,
+                  "details": "Conditions not met"
+                }
+              ]
+            },
+            "customAlerts": [
+              {
+                "id": "alert_1",
+                "title": "BUY Alert",
+                "message": "BUY Signal: 1H EMA + Volume Confirmation",
+                "enabled": true,
+                "triggerTimes": [],
+                "triggeredOnLatest": false
+              },
+              {
+                "id": "alert_2",
+                "title": "SELL Alert",
+                "message": "SELL Signal: 1H EMA + Volume Confirmation",
+                "enabled": true,
+                "triggerTimes": [
+                  1794376800,
+                  1794405600,
+                  1794474000,
+                  1794481200,
+                  1794488400,
+                  1794492000,
+                  1794535200,
+                  1794538800,
+                  1794546000,
+                  1794621600,
+                  1794643200,
+                  1794661200,
+                  1794664800,
+                  1794668400,
+                  1794686400,
+                  1794690000,
+                  1794693600,
+                  1794704400,
+                  1794805200,
+                  1794819600,
+                  1794902400,
+                  1794927600,
+                  1795003200,
+                  1795006800,
+                  1795010400,
+                  1795017600,
+                  1795096800,
+                  1795100400,
+                  1795118400,
+                  1795136400,
+                  1795176000,
+                  1795186800,
+                  1795197600,
+                  1795230000,
+                  1795233600,
+                  1795312800,
+                  1795323600,
+                  1795399200,
+                  1795485600,
+                  1795507200,
+                  1795510800,
+                  1795525200,
+                  1795532400,
+                  1795564800,
+                  1795568400,
+                  1795590000,
+                  1795604400,
+                  1795611600,
+                  1795788000,
+                  1795842000,
+                  1795870800,
+                  1795939200,
+                  1795986000,
+                  1796047200,
+                  1796061600,
+                  1796065200,
+                  1796216400,
+                  1796220000,
+                  1796245200,
+                  1796252400,
+                  1796270400,
+                  1796274000,
+                  1796288400,
+                  1796299200,
+                  1796367600,
+                  1796407200,
+                  1796421600,
+                  1796464800,
+                  1796472000,
+                  1796637600,
+                  1796644800,
+                  1796738400,
+                  1796889600,
+                  1796914800,
+                  1796958000,
+                  1796972400,
+                  1796997600,
+                  1797116400,
+                  1797156000,
+                  1797210000,
+                  1797235200,
+                  1797256800,
+                  1797282000,
+                  1797285600,
+                  1797307200,
+                  1797314400,
+                  1797343200,
+                  1797375600,
+                  1797411600,
+                  1797426000,
+                  1797429600,
+                  1797433200,
+                  1797548400,
+                  1797598800
+                ],
+                "triggeredOnLatest": false
+              }
+            ],
+            "customHLines": [],
+            "customMarkers": [],
+            "customBgColors": [],
+            "customBarColors": []
+          }
+        ]
+      }
+    ],
+    "indianPanes": [
+      {
+        "id": "pane_0",
+        "symbol": "RELIANCE.NS",
+        "interval": "15m",
+        "chartType": "candles",
+        "activeIndicators": [
+          {
+            "name": "Indian Stocks Signal",
+            "defId": "pine_custom",
+            "colors": {
+              "line": "#26a69a"
+            },
+            "params": {},
+            "visible": false,
+            "category": "overlay",
+            "inputDefs": [
+              {
+                "id": "input_1",
+                "name": "Show Previous Day High & Low",
+                "type": "bool",
+                "defval": true
+              },
+              {
+                "id": "input_2",
+                "name": "Show Pivot Points Standard",
+                "type": "bool",
+                "defval": true
+              },
+              {
+                "id": "input_3",
+                "name": "Show BUY / SELL Signals",
+                "type": "bool",
+                "defval": true
+              },
+              {
+                "id": "input_4",
+                "name": "Pivot Timeframe",
+                "type": "timeframe",
+                "defval": "D"
+              }
+            ],
+            "shortName": "INDIAN STO",
+            "instanceId": "pine_1797612361879",
+            "pineScript": "//@version=6\nindicator(\"Indian Stocks Signal\", overlay=true)\n\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n// 1. DISPLAY SETTINGS\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nshowPDH_PDL = input.bool(true, \"Show Previous Day High & Low\")\nshowPivots  = input.bool(true, \"Show Pivot Points Standard\")\nshowSignals = input.bool(true, \"Show BUY / SELL Signals\")\n\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n// 2. PREVIOUS DAY HIGH & LOW\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n[pdh, pdl] = request.security(\n     syminfo.tickerid,\n     \"D\",\n     [high[1], low[1]],\n     lookahead=barmerge.lookahead_on)\n\nplot(showPDH_PDL ? pdh : na,\n     title=\"Previous Day High\",\n     color=color.green,\n     linewidth=2,\n     style=plot.style_stepline)\n\nplot(showPDH_PDL ? pdl : na,\n     title=\"Previous Day Low\",\n     color=color.red,\n     linewidth=2,\n     style=plot.style_stepline)\n\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n// 3. PIVOT POINTS STANDARD\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\npivotTF = input.timeframe(\"D\", \"Pivot Timeframe\")\n\n[prevH, prevL, prevC] = request.security(\n     syminfo.tickerid,\n     pivotTF,\n     [high[1], low[1], close[1]],\n     lookahead=barmerge.lookahead_on)\n\n// Traditional Pivot Calculation\n\nP  = (prevH + prevL + prevC) / 3\n\nR1 = (2 * P) - prevL\nS1 = (2 * P) - prevH\n\nR2 = P + (prevH - prevL)\nS2 = P - (prevH - prevL)\n\nR3 = prevH + 2 * (P - prevL)\nS3 = prevL - 2 * (prevH - P)\n\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n// 4. PLOT PIVOT LEVELS\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nplot(showPivots ? P : na,\n     title=\"Pivot Point\",\n     color=color.yellow,\n     linewidth=2,\n     style=plot.style_stepline)\n\nplot(showPivots ? R1 : na,\n     title=\"Resistance R1\",\n     color=color.new(color.green, 0),\n     linewidth=1,\n     style=plot.style_stepline)\n\nplot(showPivots ? R2 : na,\n     title=\"Resistance R2\",\n     color=color.new(color.green, 15),\n     linewidth=1,\n     style=plot.style_stepline)\n\nplot(showPivots ? R3 : na,\n     title=\"Resistance R3\",\n     color=color.new(color.green, 30),\n     linewidth=1,\n     style=plot.style_stepline)\n\nplot(showPivots ? S1 : na,\n     title=\"Support S1\",\n     color=color.new(color.red, 0),\n     linewidth=1,\n     style=plot.style_stepline)\n\nplot(showPivots ? S2 : na,\n     title=\"Support S2\",\n     color=color.new(color.red, 15),\n     linewidth=1,\n     style=plot.style_stepline)\n\nplot(showPivots ? S3 : na,\n     title=\"Support S3\",\n     color=color.new(color.red, 30),\n     linewidth=1,\n     style=plot.style_stepline)\n\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n// 5. 15 MINUTE BREAKOUT CONDITIONS\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nis15m = timeframe.isminutes and timeframe.multiplier == 15\n\n// Candle body close above Previous Day High\nbuySignal = is15m and barstate.isconfirmed and ta.crossover(close, pdh)\n\n// Candle body close below Previous Day Low\nsellSignal = is15m and barstate.isconfirmed and ta.crossunder(close, pdl)\n\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n// 6. BUY / SELL SIGNAL LABELS\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nplotshape(showSignals and buySignal,\n     title=\"PDH BUY\",\n     style=shape.labelup,\n     location=location.belowbar,\n     color=color.green,\n     text=\"BUY\",\n     textcolor=color.white,\n     size=size.small)\n\nplotshape(showSignals and sellSignal,\n     title=\"PDL SELL\",\n     style=shape.labeldown,\n     location=location.abovebar,\n     color=color.red,\n     text=\"SELL\",\n     textcolor=color.white,\n     size=size.small)\n\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n// 7. ALERT CONDITIONS\n//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nalertcondition(\n     buySignal,\n     title=\"PDH BUY Alert\",\n     message=\"BUY ALERT: {{ticker}} closed above Previous Day High. Close: {{close}}\")\n\nalertcondition(\n     sellSignal,\n     title=\"PDL SELL Alert\",\n     message=\"SELL ALERT: {{ticker}} closed below Previous Day Low. Close: {{close}}\")\n\nalertcondition(\n     buySignal or sellSignal,\n     title=\"PDH PDL Combined Alert\",\n     message=\"PDH/PDL BREAKOUT: {{ticker}} | Close: {{close}}\")",
+            "customFills": [],
+            "customPlots": [
+              {
+                "id": "p1",
+                "title": "Previous Day High",
+                "color": "#26a69a",
+                "lineWidth": 2,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p2",
+                "title": "Previous Day Low",
+                "color": "#ef5350",
+                "lineWidth": 2,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p3",
+                "title": "Pivot Point",
+                "color": "#ffeb3b",
+                "lineWidth": 2,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p4",
+                "title": "Resistance R1",
+                "color": "rgba(38, 166, 154, 1.00)",
+                "lineWidth": 1,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p5",
+                "title": "Resistance R2",
+                "color": "rgba(38, 166, 154, 0.85)",
+                "lineWidth": 1,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p6",
+                "title": "Resistance R3",
+                "color": "rgba(38, 166, 154, 0.70)",
+                "lineWidth": 1,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p7",
+                "title": "Support S1",
+                "color": "rgba(239, 83, 80, 1.00)",
+                "lineWidth": 1,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p8",
+                "title": "Support S2",
+                "color": "rgba(239, 83, 80, 0.85)",
+                "lineWidth": 1,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              },
+              {
+                "id": "p9",
+                "title": "Support S3",
+                "color": "rgba(239, 83, 80, 0.70)",
+                "lineWidth": 1,
+                "data": [],
+                "lineStyle": "solid",
+                "plotType": "line",
+                "visible": true
+              }
+            ],
+            "diagnostics": {
+              "version": 6,
+              "timeframe": "15",
+              "is1H": false,
+              "confirmed": true,
+              "currentClose": 1246,
+              "currentOpen": 1246,
+              "currentHigh": 1246,
+              "currentLow": 1246,
+              "currentVolume": 0,
+              "prevHigh": 1257.5999755859375,
+              "prevLow": 1256,
+              "prevVolume": 880263,
+              "greenCandle": false,
+              "redCandle": false,
+              "breakoutHigh": false,
+              "breakoutLow": true,
+              "bullishTrend": false,
+              "bearishTrend": false,
+              "volCondition": false,
+              "buyCondition": false,
+              "sellCondition": false,
+              "totalBuySignals": 13,
+              "totalSellSignals": 20,
+              "conditions": [
+                {
+                  "name": "1-Hour Timeframe",
+                  "value": false,
+                  "details": "timeframe=15 (15m)"
+                },
+                {
+                  "name": "Confirmed Candle",
+                  "value": true,
+                  "details": "barstate.isconfirmed"
+                },
+                {
+                  "name": "Green Candle",
+                  "value": false,
+                  "details": "Close (1246.00) > Open (1246.00)"
+                },
+                {
+                  "name": "Red Candle",
+                  "value": false,
+                  "details": "Close (1246.00) < Open (1246.00)"
+                },
+                {
+                  "name": "Breakout High",
+                  "value": false,
+                  "details": "Close (1246.00) > Prev High (1257.60)"
+                },
+                {
+                  "name": "Breakout Low",
+                  "value": true,
+                  "details": "Close (1246.00) < Prev Low (1256.00)"
+                },
+                {
+                  "name": "Bullish Trend",
+                  "value": false
+                },
+                {
+                  "name": "Bearish Trend",
+                  "value": false
+                },
+                {
+                  "name": "Volume Condition",
+                  "value": false,
+                  "details": "Vol (0) > PrevVol (880263)"
+                },
+                {
+                  "name": "BUY Condition",
+                  "value": false,
+                  "details": "Conditions not met"
+                },
+                {
+                  "name": "SELL Condition",
+                  "value": false,
+                  "details": "Conditions not met"
+                }
+              ]
+            },
+            "customAlerts": [
+              {
+                "id": "alert_1",
+                "title": "PDH BUY Alert",
+                "message": "BUY ALERT: BTCUSDT closed above Previous Day High. Close: 1246.00",
+                "enabled": true,
+                "triggerTimes": [
+                  1793766600,
+                  1793776500,
+                  1793779200,
+                  1794208500,
+                  1794213000,
+                  1794390300,
+                  1794544200,
+                  1794896100,
+                  1795077900,
+                  1795080600,
+                  1795683600,
+                  1797219900,
+                  1797569100
+                ],
+                "triggeredOnLatest": false
+              },
+              {
+                "id": "alert_2",
+                "title": "PDL SELL Alert",
+                "message": "SELL ALERT: BTCUSDT closed below Previous Day Low. Close: 1246.00",
+                "enabled": true,
+                "triggerTimes": [
+                  1793936700,
+                  1794541500,
+                  1795416300,
+                  1795418100,
+                  1796103000,
+                  1796108400,
+                  1796274000,
+                  1796278500,
+                  1796356800,
+                  1796358600,
+                  1796617800,
+                  1796789700,
+                  1796889600,
+                  1796969700,
+                  1797307200,
+                  1797309000,
+                  1797323400,
+                  1797480900,
+                  1797493500,
+                  1797498000
+                ],
+                "triggeredOnLatest": false
+              },
+              {
+                "id": "alert_3",
+                "title": "PDH PDL Combined Alert",
+                "message": "PDH/PDL BREAKOUT: BTCUSDT | Close: 1246.00",
+                "enabled": true,
+                "triggerTimes": [
+                  1793766600,
+                  1793776500,
+                  1793779200,
+                  1793936700,
+                  1794208500,
+                  1794213000,
+                  1794390300,
+                  1794541500,
+                  1794544200,
+                  1794896100,
+                  1795077900,
+                  1795080600,
+                  1795416300,
+                  1795418100,
+                  1795683600,
+                  1796103000,
+                  1796108400,
+                  1796274000,
+                  1796278500,
+                  1796356800,
+                  1796358600,
+                  1796617800,
+                  1796789700,
+                  1796889600,
+                  1796969700,
+                  1797219900,
+                  1797307200,
+                  1797309000,
+                  1797323400,
+                  1797480900,
+                  1797493500,
+                  1797498000,
+                  1797569100
+                ],
+                "triggeredOnLatest": false
+              }
+            ],
+            "customHLines": [],
+            "customMarkers": [],
+            "customBgColors": [],
+            "customBarColors": []
+          },
+          {
+            "name": "Volume",
+            "defId": "volume",
+            "colors": {
+              "ma": "#2962ff",
+              "up": "#ffffff",
+              "down": "#000000"
+            },
+            "params": {
+              "showMA": true,
+              "maPeriod": 20
+            },
+            "visible": false,
+            "category": "volume",
+            "precision": "Default",
+            "shortName": "Vol",
+            "instanceId": "volume_1797613269180",
+            "showPaneLabels": true,
+            "visibilityRules": {
+              "days": {
+                "max": 366,
+                "min": 1,
+                "enabled": true
+              },
+              "hours": {
+                "max": 24,
+                "min": 1,
+                "enabled": true
+              },
+              "ticks": true,
+              "weeks": {
+                "max": 52,
+                "min": 1,
+                "enabled": true
+              },
+              "months": {
+                "max": 12,
+                "min": 1,
+                "enabled": true
+              },
+              "ranges": true,
+              "minutes": {
+                "max": 59,
+                "min": 1,
+                "enabled": true
+              },
+              "seconds": {
+                "max": 59,
+                "min": 1,
+                "enabled": true
+              }
+            },
+            "inputsInStatusLine": true,
+            "labelsOnPriceScale": true,
+            "valuesInStatusLine": true
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "colorBarsOnPrevClose": false,
+      "bodyEnabled": true,
+      "bodyUpColor": "#ffffff",
+      "bodyDownColor": "#000000",
+      "bordersEnabled": true,
+      "bordersUpColor": "#000000",
+      "bordersDownColor": "#000000",
+      "wickEnabled": true,
+      "wickUpColor": "#000000",
+      "wickDownColor": "#000000",
+      "adjustForDividends": false,
+      "precision": "default",
+      "timezone": "Asia/Kolkata",
+      "showStatusLine": true,
+      "showOHLC": true,
+      "showVolume": true,
+      "showChangePercent": true,
+      "showBidAsk": false,
+      "showHighLow": true,
+      "showPrevClose": true,
+      "showCountdownToBarClose": true,
+      "scaleMarginTop": 10,
+      "scaleMarginBottom": 8,
+      "rightPriceScale": true,
+      "leftPriceScale": false,
+      "logScale": false,
+      "percentageScale": false,
+      "backgroundColor": "#cac2cb",
+      "gridLinesColor": "#363a45",
+      "crosshairColor": "#758696",
+      "textColor": "#000000",
+      "showGridLines": false,
+      "showCrosshair": true,
+      "showWatermark": false,
+      "watermarkText": "CryptoChart",
+      "alertSoundEnabled": false,
+      "alertPopupEnabled": true,
+      "alertEmailEnabled": false,
+      "showDividends": true,
+      "showEarnings": true,
+      "showSplits": true,
+      "showIdeas": false,
+      "ideasFilter": "all",
+      "sessionBreaksEnabled": true,
+      "sessionBreaksColor": "#2962ff",
+      "sessionBreaksLineStyle": "dashed",
+      "showEconomicEvents": true,
+      "economicOnlyFuture": true,
+      "economicEventBreaks": false,
+      "economicEventBreaksColor": "#787b86",
+      "economicEventBreaksLineStyle": "dashed",
+      "showLatestNews": true,
+      "newsNotification": false
+    },
+    "drawingsBySymbol": {
+      "^NSEI": [],
+      "RELIANCE.NS": []
+    },
+    "favorites": [],
+    "updatedAt": "2026-12-18T17:21:23.511Z"
+  }
+}

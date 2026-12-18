@@ -600,6 +600,35 @@ async function fetchYahooChart(pathAndQuery: string): Promise<Response> {
   throw new Error(`Yahoo Finance returned ${lastStatus}`);
 }
 
+function normalizeForexIntradayTail(
+  candles: OhlcvCandle[],
+  interval: string
+): OhlcvCandle[] {
+  if (candles.length < 2) return candles;
+  const ivSec = intervalToSeconds(interval);
+  if (ivSec >= 86400) return candles;
+
+  const out = [...candles];
+  const last = out[out.length - 1];
+  const prev = out[out.length - 2];
+  const lastBucket = Math.floor(last.time / ivSec) * ivSec;
+  const prevBucket = Math.floor(prev.time / ivSec) * ivSec;
+
+  if (lastBucket === prevBucket) {
+    out[out.length - 2] = {
+      ...prev,
+      high: Math.max(prev.high, last.high),
+      low: Math.min(prev.low, last.low),
+      close: last.close,
+      volume: Math.max(prev.volume, last.volume),
+    };
+    out.pop();
+  } else if (last.time !== lastBucket) {
+    out[out.length - 1] = { ...last, time: lastBucket };
+  }
+  return out;
+}
+
 async function fetchYahooForexKlines(
   symbol: string,
   interval: string,
@@ -664,7 +693,9 @@ async function fetchYahooForexKlines(
     });
   }
 
-  let candles = bucketSeconds ? aggregateCandles(raw, bucketSeconds) : raw;
+  let candles = bucketSeconds
+    ? aggregateCandles(raw, bucketSeconds)
+    : normalizeForexIntradayTail(raw, interval);
   if (isGoldSymbol(symbol) && candles.length > 0 && !endTime) {
     const spot = await fetchFastForexSpot("XAU", "USD");
     if (spot !== null) {

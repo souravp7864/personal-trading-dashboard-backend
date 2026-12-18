@@ -54,7 +54,7 @@ function mapIntervalToYahoo(interval: string): {
     case "15m":
       return { yInterval: "15m", yRange: "1mo" };
     case "30m":
-      return { yInterval: "30m", yRange: "3mo" };
+      return { yInterval: "30m", yRange: "1mo" };
     case "1h":
       return { yInterval: "1h", yRange: "3mo" };
     case "2h":
@@ -133,6 +133,27 @@ function normalizeIntradayTail(candles: IndianCandle[], interval: string): India
   const out = [...candles];
   const last = out[out.length - 1];
   const prev = out[out.length - 2];
+
+  // Yahoo Finance appends a flat post-close tick at 15:30 IST (10:00 UTC) with volume 0.
+  // Merge it into the final trading bar instead of rendering a detached flat dash candle.
+  const isPostCloseTick =
+    last.volume === 0 &&
+    last.open === last.high &&
+    last.high === last.low &&
+    last.low === last.close &&
+    (last.time - NSE_OPEN_OFFSET_SEC) % 86400 === 22500; // 6h15m after 09:15 IST = 15:30 IST
+
+  if (isPostCloseTick) {
+    out[out.length - 2] = {
+      ...prev,
+      high: Math.max(prev.high, last.close),
+      low: Math.min(prev.low, last.close),
+      close: last.close,
+    };
+    out.pop();
+    return out;
+  }
+
   const lastBucket =
     Math.floor((last.time - NSE_OPEN_OFFSET_SEC) / ivSec) * ivSec + NSE_OPEN_OFFSET_SEC;
   const prevBucket =
@@ -203,16 +224,25 @@ interface YahooChartResponse {
   };
 }
 
-export async function fetchYahooIndianKlines(
-  symbol: string,
-  interval: string,
-  limit: number,
-  endTime?: number
+const INDEX_VOLUME_PROXY: Record<string, string> = {
+  "^NSEI": "NIFTYBEES.NS",
+  "NIFTY1!": "NIFTYBEES.NS",
+  "^NSEBANK": "BANKBEES.NS",
+  "BANKNIFTY1!": "BANKBEES.NS",
+  "^CNXIT": "ITBEES.NS",
+};
+
+async function fetchRawYahooCandles(
+  tickerSymbol: string,
+  yInterval: string,
+  yRange: string,
+  periodWindow?: { period1: number; period2: number }
 ): Promise<IndianCandle[]> {
-  const { yInterval, yRange, bucketSeconds } = mapIntervalToYahoo(interval);
-  const resolvedTicker = resolveIndianYahooTicker(symbol);
-  const ticker = encodeURIComponent(resolvedTicker);
-  const res = await fetchYahooWithRetry(`/${ticker}?interval=${yInterval}&range=${yRange}`);
+  const ticker = encodeURIComponent(tickerSymbol);
+  const query = periodWindow
+    ? `interval=${yInterval}&period1=${periodWindow.period1}&period2=${periodWindow.period2}`
+    : `interval=${yInterval}&range=${yRange}`;
+  const res = await fetchYahooWithRetry(`/${ticker}?${query}`);
   const data = (await res.json()) as YahooChartResponse;
 
   const result = data.chart?.result?.[0];
@@ -251,10 +281,91 @@ export async function fetchYahooIndianKlines(
       volume: Number(quote.volume?.[i] ?? 0) || 0,
     });
   }
+  return raw;
+}
+
+function getScrollbackWindowSec(interval: string, endTimeMs: number): {
+  period1: number;
+  period2: number;
+} | null {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const period2 = Math.floor(endTimeMs / 1000);
+  let lookbackDays = 30;
+  let maxRetentionDays = 59;
+
+  if (interval === "1m" || interval === "3m") {
+    lookbackDays = 7;
+    maxRetentionDays = 7;
+  } else if (interval === "5m" || interval === "15m" || interval === "30m") {
+    lookbackDays = 25;
+    maxRetentionDays = 59;
+  } else if (interval === "1h" || interval === "2h" || interval === "4h" || interval === "6h" || interval === "12h") {
+    lookbackDays = 90;
+    maxRetentionDays = 725;
+  } else if (interval === "1d" || interval === "1D" || interval === "3d") {
+    lookbackDays = 730;
+    maxRetentionDays = 3650;
+  } else if (interval === "1w" || interval === "1W" || interval === "1M") {
+    lookbackDays = 1825;
+    maxRetentionDays = 7300;
+  }
+
+  const minAllowed = Math.max(0, nowSec - maxRetentionDays * 86400);
+  if (period2 <= minAllowed + 60) {
+    return null;
+  }
+  const period1 = Math.max(minAllowed, period2 - lookbackDays * 86400);
+  return { period1, period2 };
+}
+
+export async function fetchYahooIndianKlines(
+  symbol: string,
+  interval: string,
+  limit: number,
+  endTime?: number
+): Promise<IndianCandle[]> {
+  const { yInterval, yRange, bucketSeconds } = mapIntervalToYahoo(interval);
+  const resolvedTicker = resolveIndianYahooTicker(symbol);
+  const upperSym = symbol.trim().toUpperCase();
+  const volProxy = INDEX_VOLUME_PROXY[upperSym] || INDEX_VOLUME_PROXY[resolvedTicker];
+  let periodWindow: { period1: number; period2: number } | undefined;
+  if (endTime !== undefined) {
+    const win = getScrollbackWindowSec(interval, endTime);
+    if (!win) return [];
+    periodWindow = win;
+  }
+
+  const [raw, proxyRaw] = await Promise.all([
+    fetchRawYahooCandles(resolvedTicker, yInterval, yRange, periodWindow).catch((err) => {
+      if (endTime) return [] as IndianCandle[];
+      throw err;
+    }),
+    volProxy
+      ? fetchRawYahooCandles(volProxy, yInterval, yRange, periodWindow).catch(() => [] as IndianCandle[])
+      : Promise.resolve([] as IndianCandle[]),
+  ]);
+
+  if (raw.length === 0) return [];
 
   let candles = bucketSeconds
     ? aggregateCandles(raw, bucketSeconds)
     : normalizeIntradayTail(raw, interval);
+
+  // Yahoo index tickers (^NSEI, ^NSEBANK) report volume=0; enrich from NSE ETF proxy if available
+  if (proxyRaw.length > 0 && candles.every((c) => c.volume === 0)) {
+    const proxyCandles = bucketSeconds
+      ? aggregateCandles(proxyRaw, bucketSeconds)
+      : normalizeIntradayTail(proxyRaw, interval);
+    const volByTime = new Map<number, number>();
+    for (const pc of proxyCandles) {
+      if (pc.volume > 0) volByTime.set(pc.time, pc.volume);
+    }
+    candles = candles.map((c) => ({
+      ...c,
+      volume: volByTime.get(c.time) ?? c.volume,
+    }));
+  }
+
   if (endTime) {
     candles = candles.filter((c) => c.time * 1000 < endTime);
   }

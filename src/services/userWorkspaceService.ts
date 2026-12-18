@@ -9,6 +9,7 @@ export interface UserWorkspace {
   layoutId?: string;
   syncOptions?: Record<string, unknown>;
   panes?: unknown[];
+  indianPanes?: unknown[];
   settings?: Record<string, unknown>;
   drawingsBySymbol?: Record<string, unknown[]>;
   favorites?: string[];
@@ -107,6 +108,7 @@ export class UserWorkspaceService {
       ...(patch.layoutId !== undefined ? { layoutId: patch.layoutId } : {}),
       ...(patch.syncOptions !== undefined ? { syncOptions: patch.syncOptions } : {}),
       ...(patch.panes !== undefined ? { panes: patch.panes } : {}),
+      ...(patch.indianPanes !== undefined ? { indianPanes: patch.indianPanes } : {}),
       ...(patch.settings !== undefined ? { settings: patch.settings } : {}),
       ...(patch.drawingsBySymbol !== undefined
         ? { drawingsBySymbol: patch.drawingsBySymbol }
