@@ -84,6 +84,26 @@ CREATE TABLE IF NOT EXISTS user_workspaces (
   workspace_json JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS liquidity_heatmap_snapshots (
+  id BIGSERIAL PRIMARY KEY,
+  exchange TEXT NOT NULL,
+  symbol TEXT NOT NULL,
+  market_type TEXT NOT NULL CHECK (market_type IN ('futures', 'spot')),
+  snapshot_time BIGINT NOT NULL,
+  price_step DOUBLE PRECISION NOT NULL,
+  levels_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+  total_bid_qty DOUBLE PRECISION NOT NULL DEFAULT 0,
+  total_ask_qty DOUBLE PRECISION NOT NULL DEFAULT 0,
+  source TEXT NOT NULL DEFAULT 'binance_depth',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_liq_heatmap_unique
+  ON liquidity_heatmap_snapshots (exchange, symbol, market_type, snapshot_time, price_step);
+
+CREATE INDEX IF NOT EXISTS idx_liq_heatmap_lookup
+  ON liquidity_heatmap_snapshots (exchange, symbol, market_type, snapshot_time DESC);
 `;
 
 export function isPostgresEnabled(): boolean {

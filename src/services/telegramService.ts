@@ -33,15 +33,44 @@ export interface TelegramMessageResult {
 }
 
 export interface SignalData {
+  marketType?: "crypto" | "indian";
   cryptoName?: string;
-  symbol: string;           // e.g. "BTCUSDT"
+  symbol: string;           // e.g. "BTCUSDT", "RELIANCE.NS", "^NSEI"
   signalType: "BUY" | "SELL";
-  signalPrice: number;      // e.g. 91250.50
+  signalPrice: number;      // e.g. 91250.50 or 25728.55
   timeframe: string;        // e.g. "1H", "15m"
   candleTime: number;       // unix timestamp in seconds
   indicatorName?: string;   // e.g. "EMA Cloud + 1H BUY SELL Signal"
-  exchange?: string;        // e.g. "Binance"
+  exchange?: string;        // e.g. "BINANCE", "NSE", "BSE"
 }
+
+const INDIAN_NAME_MAP: Record<string, string> = {
+  "^NSEI": "NIFTY 50",
+  "^NSEBANK": "BANK NIFTY",
+  "^BSESN": "SENSEX",
+  "^CNXFIN": "FIN NIFTY",
+  "^CNXIT": "NIFTY IT",
+  RELIANCE: "Reliance Industries",
+  TCS: "TCS",
+  INFY: "Infosys",
+  HDFCBANK: "HDFC Bank",
+  ICICIBANK: "ICICI Bank",
+  SBIN: "State Bank of India",
+  ITC: "ITC",
+  BHARTIARTL: "Bharti Airtel",
+  KOTAKBANK: "Kotak Mahindra Bank",
+  LT: "Larsen & Toubro",
+  AXISBANK: "Axis Bank",
+  BAJFINANCE: "Bajaj Finance",
+  MARUTI: "Maruti Suzuki",
+  TATAMOTORS: "Tata Motors",
+  TATASTEEL: "Tata Steel",
+  WIPRO: "Wipro",
+  HCLTECH: "HCL Technologies",
+  SUNPHARMA: "Sun Pharma",
+  ADANIENT: "Adani Enterprises",
+  ADANIPORTS: "Adani Ports",
+};
 
 // Common crypto symbol to human-readable full name mapping
 const CRYPTO_NAME_MAP: Record<string, string> = {
@@ -109,11 +138,63 @@ export class TelegramService {
     return baseAsset || clean;
   }
 
+  public static isIndianMarketSignal(
+    symbol: string,
+    exchange?: string,
+    marketType?: "crypto" | "indian"
+  ): boolean {
+    if (marketType === "indian") return true;
+    if (marketType === "crypto") return false;
+    const cleanSym = symbol.toUpperCase().trim();
+    const cleanEx = (exchange || "").toUpperCase().trim();
+    return (
+      cleanEx === "NSE" ||
+      cleanEx === "BSE" ||
+      cleanSym.endsWith(".NS") ||
+      cleanSym.endsWith(".BO") ||
+      cleanSym.startsWith("^NSE") ||
+      cleanSym.startsWith("^BSE") ||
+      cleanSym.startsWith("^CNX")
+    );
+  }
+
+  public static resolveIndianExchange(symbol: string, exchange?: string): string {
+    const cleanEx = (exchange || "").toUpperCase().trim();
+    if (cleanEx === "NSE" || cleanEx === "BSE") return cleanEx;
+    const cleanSym = symbol.toUpperCase().trim();
+    if (cleanSym.endsWith(".BO") || cleanSym.startsWith("^BSE")) return "BSE";
+    return "NSE";
+  }
+
+  public static resolveAssetName(
+    symbol: string,
+    marketType?: "crypto" | "indian",
+    exchange?: string
+  ): string {
+    if (this.isIndianMarketSignal(symbol, exchange, marketType)) {
+      const clean = symbol.toUpperCase().trim();
+      if (INDIAN_NAME_MAP[clean]) return INDIAN_NAME_MAP[clean];
+      const base = clean.replace(/\.(NS|BO)$/, "");
+      if (INDIAN_NAME_MAP[base]) return INDIAN_NAME_MAP[base];
+      return base;
+    }
+    return this.resolveCryptoName(symbol);
+  }
+
   /**
-   * Formats a raw symbol like "BTCUSDT" into standard trading pair notation "BTC/USDT".
+   * Formats a raw symbol like "BTCUSDT" -> "BTC/USDT" or "RELIANCE.NS" -> "RELIANCE (NSE)".
    */
-  public static formatTradingPair(symbol: string): string {
+  public static formatTradingPair(
+    symbol: string,
+    marketType?: "crypto" | "indian",
+    exchange?: string
+  ): string {
     const clean = symbol.toUpperCase().trim();
+    if (this.isIndianMarketSignal(symbol, exchange, marketType)) {
+      const ex = this.resolveIndianExchange(clean, exchange);
+      const base = INDIAN_NAME_MAP[clean] || clean.replace(/\.(NS|BO)$/, "");
+      return `${base} (${ex})`;
+    }
     const quotes = ["USDT", "USDC", "BUSD", "FDUSD", "USD", "EUR", "BTC", "ETH"];
     for (const q of quotes) {
       if (clean.endsWith(q) && clean.length > q.length) {
@@ -147,10 +228,17 @@ export class TelegramService {
   }
 
   /**
-   * Formats price with thousands separators and appropriate decimals.
+   * Formats price with thousands separators and appropriate currency (INR for Indian Market, USDT for Crypto).
    */
-  public static formatPrice(price: number): string {
-    if (isNaN(price)) return "0.00 USDT";
+  public static formatPrice(price: number, isIndian = false): string {
+    if (isNaN(price)) return isIndian ? "₹0.00 INR" : "0.00 USDT";
+    if (isIndian) {
+      const formatted = price.toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      return `₹${formatted} INR`;
+    }
     let formatted: string;
     if (price >= 1000) {
       formatted = price.toLocaleString("en-US", {
@@ -199,18 +287,40 @@ export class TelegramService {
    */
   public static formatSignalMessage(data: SignalData): string {
     const isBuy = data.signalType === "BUY";
-    const header = isBuy ? "🚀 CRYPTO BUY SIGNAL" : "🔻 CRYPTO SELL SIGNAL";
+    const isIndian = this.isIndianMarketSignal(data.symbol, data.exchange, data.marketType);
     const signalLabel = isBuy ? "BUY 🟢" : "SELL 🔴";
-    const crypto = data.cryptoName || this.resolveCryptoName(data.symbol);
-    const pair = this.formatTradingPair(data.symbol);
-    const priceStr = this.formatPrice(data.signalPrice);
+    const assetName =
+      data.cryptoName || this.resolveAssetName(data.symbol, data.marketType, data.exchange);
+    const pair = this.formatTradingPair(data.symbol, data.marketType, data.exchange);
+    const priceStr = this.formatPrice(data.signalPrice, isIndian);
     const timeframeStr = this.formatTimeframe(data.timeframe);
     const timeStr = this.formatSignalTime(data.candleTime);
-    const indicatorStr = data.indicatorName || "EMA Cloud + 1H BUY SELL Signal";
+    const indicatorStr =
+      data.indicatorName ||
+      (isIndian ? "Indian Stocks Signal" : "EMA Cloud + 1H BUY SELL Signal");
 
+    if (isIndian) {
+      const header = isBuy
+        ? "📈 INDIAN MARKET BUY SIGNAL"
+        : "📉 INDIAN MARKET SELL SIGNAL";
+      const ex = this.resolveIndianExchange(data.symbol, data.exchange);
+      return (
+        `${header}\n\n` +
+        `Stock / Index: ${assetName}\n` +
+        `Symbol: ${pair}\n` +
+        `Exchange: ${ex}\n` +
+        `Signal: ${signalLabel}\n` +
+        `Signal Price: ${priceStr}\n` +
+        `Timeframe: ${timeframeStr}\n` +
+        `Signal Time: ${timeStr}\n\n` +
+        `Indicator: ${indicatorStr}`
+      );
+    }
+
+    const header = isBuy ? "🚀 CRYPTO BUY SIGNAL" : "🔻 CRYPTO SELL SIGNAL";
     return (
       `${header}\n\n` +
-      `Crypto: ${crypto}\n` +
+      `Crypto: ${assetName}\n` +
       `Trading Pair: ${pair}\n` +
       `Signal: ${signalLabel}\n` +
       `Signal Price: ${priceStr}\n` +

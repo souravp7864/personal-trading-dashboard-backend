@@ -428,15 +428,31 @@ export class SignalNotificationService {
     const userHistory = this.getUserHistoryList(userId);
 
     const signalType = signal.signalType === "BUY" ? "BUY" : "SELL";
-    const cryptoName = signal.cryptoName || TelegramService.resolveCryptoName(signal.symbol);
-    const tradingPair = TelegramService.formatTradingPair(signal.symbol);
+    const isIndian = TelegramService.isIndianMarketSignal(
+      signal.symbol,
+      signal.exchange,
+      signal.marketType
+    );
+    const resolvedExchange = isIndian
+      ? TelegramService.resolveIndianExchange(signal.symbol, signal.exchange)
+      : signal.exchange || "BINANCE";
+    const cryptoName =
+      signal.cryptoName ||
+      TelegramService.resolveAssetName(signal.symbol, signal.marketType, resolvedExchange);
+    const tradingPair = TelegramService.formatTradingPair(
+      signal.symbol,
+      signal.marketType,
+      resolvedExchange
+    );
     const timeframe = TelegramService.formatTimeframe(signal.timeframe);
     const signalTime = TelegramService.formatSignalTime(signal.candleTime);
-    const indicatorName = signal.indicatorName || "EMA Cloud + 1H BUY SELL Signal";
+    const indicatorName =
+      signal.indicatorName ||
+      (isIndian ? "Indian Stocks Signal" : "EMA Cloud + 1H BUY SELL Signal");
 
     // 2. Generate deterministic per-user deduplication key
     const dedupKey = SignalDeduplicationService.generateKey({
-      exchange: `${signal.exchange || "BINANCE"}:${userId}`,
+      exchange: `${resolvedExchange}:${userId}`,
       symbol: signal.symbol,
       timeframe,
       indicatorId: indicatorName,

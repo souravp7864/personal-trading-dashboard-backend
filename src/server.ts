@@ -11,6 +11,7 @@ import { PineScriptService } from "./services/pineScriptService";
 import { UserWorkspaceService } from "./services/userWorkspaceService";
 import { initPostgres } from "./db/postgres";
 import indianMarketRouter from "./routes/indianMarket";
+import liquidityHeatmapRouter from "./routes/liquidityHeatmap";
 import { isIndianSymbol } from "./services/indianMarket/symbolService";
 import { getIndianKlines, getIndianQuote } from "./services/indianMarket/marketDataService";
 
@@ -824,6 +825,8 @@ app.use("/api", (req: AuthenticatedRequest, res, next) => {
   next();
 });
 
+app.use("/api/indicators", rateLimiter(120), liquidityHeatmapRouter);
+
 app.get("/api/auth/me", (req: AuthenticatedRequest, res) => {
   return res.json({ user: req.authUser });
 });
@@ -1295,6 +1298,7 @@ app.post("/api/telegram/signal", rateLimiter(120), async (req: AuthenticatedRequ
       cryptoName,
       indicatorName,
       exchange,
+      marketType,
     } = req.body;
 
     if (!symbol || !signalType || signalPrice === undefined || !candleTime) {
@@ -1305,6 +1309,8 @@ app.post("/api/telegram/signal", rateLimiter(120), async (req: AuthenticatedRequ
     }
 
     const cleanSignalType = String(signalType).toUpperCase().includes("BUY") ? "BUY" : "SELL";
+    const cleanMarketType: "crypto" | "indian" | undefined =
+      marketType === "indian" ? "indian" : marketType === "crypto" ? "crypto" : undefined;
 
     const result = await SignalNotificationService.processSignal(req.authUser!.id, {
       symbol: String(symbol),
@@ -1314,7 +1320,8 @@ app.post("/api/telegram/signal", rateLimiter(120), async (req: AuthenticatedRequ
       candleTime: Number(candleTime),
       cryptoName: cryptoName ? String(cryptoName) : undefined,
       indicatorName: indicatorName ? String(indicatorName) : undefined,
-      exchange: exchange ? String(exchange) : "BINANCE",
+      exchange: exchange ? String(exchange) : undefined,
+      marketType: cleanMarketType,
     });
 
     res.json(result);
