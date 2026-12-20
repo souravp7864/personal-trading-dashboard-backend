@@ -353,19 +353,53 @@ export async function fetchYahooIndianKlines(
     ? aggregateCandles(raw, bucketSeconds)
     : normalizeIntradayTail(raw, interval);
 
-  // Yahoo index tickers (^NSEI, ^NSEBANK) report volume=0; enrich from NSE ETF proxy if available
-  if (proxyRaw.length > 0 && candles.every((c) => c.volume === 0)) {
+  // Yahoo spot index tickers (^NSEI, ^NSEBANK, ^BSESN, ^CNXIT) do not report reliable
+  // share volume (often 0 or tiny dummy values like 3). Enrich from the paired NSE ETF proxy
+  // whenever available using bucket-aligned timestamp matching.
+  if (volProxy && proxyRaw.length > 0) {
     const proxyCandles = bucketSeconds
       ? aggregateCandles(proxyRaw, bucketSeconds)
       : normalizeIntradayTail(proxyRaw, interval);
+    const ivSec = getIntervalSeconds(interval);
+    const halfWindow = Math.max(60, Math.floor(ivSec / 2));
     const volByTime = new Map<number, number>();
     for (const pc of proxyCandles) {
       if (pc.volume > 0) volByTime.set(pc.time, pc.volume);
     }
-    candles = candles.map((c) => ({
-      ...c,
-      volume: volByTime.get(c.time) ?? c.volume,
-    }));
+    const proxyTimes = Array.from(volByTime.keys()).sort((a, b) => a - b);
+
+    const findProxyVol = (ts: number): number | undefined => {
+      const exact = volByTime.get(ts);
+      if (exact !== undefined) return exact;
+      // Binary-free fast window scan via nearest timestamp inside half an interval
+      let lo = 0;
+      let hi = proxyTimes.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (proxyTimes[mid] < ts) lo = mid + 1;
+        else hi = mid - 1;
+      }
+      let bestVol: number | undefined;
+      let bestDiff = halfWindow + 1;
+      for (const idx of [lo - 1, lo]) {
+        if (idx >= 0 && idx < proxyTimes.length) {
+          const diff = Math.abs(proxyTimes[idx] - ts);
+          if (diff <= halfWindow && diff < bestDiff) {
+            bestDiff = diff;
+            bestVol = volByTime.get(proxyTimes[idx]);
+          }
+        }
+      }
+      return bestVol;
+    };
+
+    const hasRealVolume = candles.filter((c) => c.volume > 100).length > candles.length * 0.5;
+    if (!hasRealVolume) {
+      candles = candles.map((c) => {
+        const pv = findProxyVol(c.time);
+        return pv !== undefined ? { ...c, volume: pv } : c;
+      });
+    }
   }
 
   if (endTime) {
@@ -385,8 +419,19 @@ function isNseBseMarketOpen(nowMs = Date.now()): boolean {
 
 export async function fetchYahooIndianQuote(symbol: string): Promise<IndianQuote> {
   const resolvedTicker = resolveIndianYahooTicker(symbol);
+  const upperSym = symbol.trim().toUpperCase();
+  const volProxy = INDEX_VOLUME_PROXY[upperSym] || INDEX_VOLUME_PROXY[resolvedTicker];
   const ticker = encodeURIComponent(resolvedTicker);
-  const res = await fetchYahooWithRetry(`/${ticker}?interval=1d&range=5d`);
+
+  const [res, proxyVol] = await Promise.all([
+    fetchYahooWithRetry(`/${ticker}?interval=1d&range=5d`),
+    volProxy
+      ? fetchYahooWithRetry(`/${encodeURIComponent(volProxy)}?interval=1d&range=1d`)
+          .then((r) => r.json() as Promise<YahooChartResponse>)
+          .then((d) => Number(d.chart?.result?.[0]?.meta?.regularMarketVolume ?? 0) || 0)
+          .catch(() => 0)
+      : Promise.resolve(0),
+  ]);
   const data = (await res.json()) as YahooChartResponse;
 
   const result = data.chart?.result?.[0];
@@ -425,7 +470,10 @@ export async function fetchYahooIndianQuote(symbol: string): Promise<IndianQuote
     priceChangePercent,
     highPrice: meta?.regularMarketDayHigh ?? highs[highs.length - 1] ?? lastPrice,
     lowPrice: meta?.regularMarketDayLow ?? lows[lows.length - 1] ?? lastPrice,
-    volume: meta?.regularMarketVolume ?? 0,
+    volume:
+      (meta?.regularMarketVolume ?? 0) > 100
+        ? (meta?.regularMarketVolume as number)
+        : proxyVol || (meta?.regularMarketVolume ?? 0),
     quoteVolume: 0,
     currency: meta?.currency || "INR",
     exchangeName: meta?.exchangeName || (symbol.endsWith(".BO") ? "BSE" : "NSE"),
