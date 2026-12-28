@@ -22,6 +22,8 @@ export const DEFAULT_INDIAN_FUTURES: IndianSymbolInfo[] = [
   { symbol: "BANKNIFTY1!", name: "BANK NIFTY Futures (Underlying Index)", exchange: "FUTURES", baseAsset: "BANKNIFTY1!", quoteAsset: "INR" },
   { symbol: "FINNIFTY1!", name: "FINNIFTY Futures (Underlying Index)", exchange: "FUTURES", baseAsset: "FINNIFTY1!", quoteAsset: "INR" },
   { symbol: "MIDCPNIFTY1!", name: "MIDCPNIFTY Futures (Underlying Index)", exchange: "FUTURES", baseAsset: "MIDCPNIFTY1!", quoteAsset: "INR" },
+  { symbol: "CRUDEOIL1!", name: "Crude Oil Futures - MCX (INR via CL=F × USDINR)", exchange: "FUTURES", baseAsset: "CRUDEOIL1!", quoteAsset: "INR" },
+  { symbol: "NATURALGAS1!", name: "Natural Gas Futures - MCX (INR via NG=F × USDINR)", exchange: "FUTURES", baseAsset: "NATURALGAS1!", quoteAsset: "INR" },
   { symbol: "RELIANCE1!", name: "Reliance Futures (Underlying NSE)", exchange: "FUTURES", baseAsset: "RELIANCE1!", quoteAsset: "INR" },
   { symbol: "TCS1!", name: "TCS Futures (Underlying NSE)", exchange: "FUTURES", baseAsset: "TCS1!", quoteAsset: "INR" },
   { symbol: "INFY1!", name: "Infosys Futures (Underlying NSE)", exchange: "FUTURES", baseAsset: "INFY1!", quoteAsset: "INR" },
@@ -82,6 +84,8 @@ const FUTURES_UNDERLYING_MAP: Record<string, string> = {
   "BANKNIFTY1!": "^NSEBANK",
   "FINNIFTY1!": "NIFTY_FIN_SERVICE.NS",
   "MIDCPNIFTY1!": "NIFTY_MIDCAP_100.NS",
+  "CRUDEOIL1!": "CL=F",
+  "NATURALGAS1!": "NG=F",
 };
 
 export function isIndianSymbol(symbol: string): boolean {
@@ -110,6 +114,8 @@ export function normalizeIndianSymbol(
   if (upper === "NIFTY" || upper === "NIFTY50" || upper === "NSEI") return "^NSEI";
   if (upper === "BANKNIFTY" || upper === "NSEBANK") return "^NSEBANK";
   if (upper === "SENSEX" || upper === "BSESN") return "^BSESN";
+  if (upper === "CRUDEOIL" || upper === "CRUDE" || upper === "CL=F") return "CRUDEOIL1!";
+  if (upper === "NATURALGAS" || upper === "NATGAS" || upper === "NG=F") return "NATURALGAS1!";
   if (isIndianSymbol(upper)) return upper;
   if (exchange === "FUTURES") return `${upper}1!`;
   return `${upper}.${exchange === "BSE" ? "BO" : "NS"}`;

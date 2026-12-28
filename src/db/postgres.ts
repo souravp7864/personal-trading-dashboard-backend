@@ -126,21 +126,44 @@ export async function initPostgres(): Promise<boolean> {
     databaseUrl.includes("sslmode=require") ||
     databaseUrl.includes("ssl=true");
 
-  pool = new Pool({
-    connectionString: databaseUrl,
-    ssl: useSsl ? { rejectUnauthorized: false } : undefined,
-    max: 10,
-    idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 10_000,
-  });
+  const maxAttempts = 3;
+  let lastErr: unknown = null;
 
-  await pool.query("SELECT 1");
-  await pool.query(SCHEMA_SQL);
-  pgReady = true;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const candidatePool = new Pool({
+      connectionString: databaseUrl,
+      ssl: useSsl ? { rejectUnauthorized: false } : undefined,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 25_000,
+      keepAlive: true,
+    });
 
-  await migrateJsonDataIfEmpty();
-  console.log("[DB] Connected to PostgreSQL and verified schema.");
-  return true;
+    try {
+      await candidatePool.query("SELECT 1");
+      await candidatePool.query(SCHEMA_SQL);
+      pool = candidatePool;
+      pgReady = true;
+      await migrateJsonDataIfEmpty();
+      console.log("[DB] Connected to PostgreSQL and verified schema.");
+      return true;
+    } catch (err) {
+      lastErr = err;
+      await candidatePool.end().catch(() => {});
+      const msg = err instanceof Error ? err.message : String(err);
+      if (attempt < maxAttempts) {
+        console.warn(`[DB] Connection attempt ${attempt}/${maxAttempts} failed (${msg}). Retrying in 2s...`);
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
+  }
+
+  pool = null;
+  pgReady = false;
+  console.warn(
+    `[DB] Could not connect to PostgreSQL after ${maxAttempts} attempts (${lastErr instanceof Error ? lastErr.message : String(lastErr)}). Running with local JSON storage fallback.`
+  );
+  return false;
 }
 
 async function migrateJsonDataIfEmpty(): Promise<void> {

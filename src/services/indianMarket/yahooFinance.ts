@@ -98,14 +98,48 @@ function getIntervalSeconds(interval: string): number {
 
 // NSE market opens at 09:15 IST = 03:45 UTC (13500s offset from UTC midnight)
 const NSE_OPEN_OFFSET_SEC = 3 * 3600 + 45 * 60;
+// MCX market opens at 09:00 IST = 03:30 UTC (12600s offset from UTC midnight)
+const MCX_OPEN_OFFSET_SEC = 3 * 3600 + 30 * 60;
 
-function aggregateCandles(candles: IndianCandle[], bucketSeconds: number): IndianCandle[] {
+let cachedUsdInr: { rate: number; fetchedAt: number } | null = null;
+const USD_INR_CACHE_MS = 5 * 60_000;
+
+async function fetchLiveUsdInrRate(): Promise<number> {
+  if (cachedUsdInr && Date.now() - cachedUsdInr.fetchedAt < USD_INR_CACHE_MS) {
+    return cachedUsdInr.rate;
+  }
+  const res = await fetchYahooWithRetry(`/USDINR%3DX?interval=1d&range=1d`);
+  const data = (await res.json()) as YahooChartResponse;
+  const meta = data.chart?.result?.[0]?.meta;
+  const closes = (data.chart?.result?.[0]?.indicators?.quote?.[0]?.close || []).filter(
+    (v): v is number => v != null && Number.isFinite(v)
+  );
+  const rate = meta?.regularMarketPrice ?? closes[closes.length - 1];
+  if (rate == null || !Number.isFinite(rate) || rate <= 0) {
+    throw new Error("Could not fetch live USD/INR exchange rate for MCX conversion");
+  }
+  cachedUsdInr = { rate, fetchedAt: Date.now() };
+  return rate;
+}
+
+function aggregateCandles(
+  candles: IndianCandle[],
+  bucketSeconds: number,
+  useNseOffset = true,
+  customOffsetSec?: number
+): IndianCandle[] {
   if (candles.length === 0) return [];
   const buckets = new Map<number, IndianCandle>();
-  const useNseOffset = bucketSeconds < 86400;
+  const offset =
+    customOffsetSec !== undefined
+      ? customOffsetSec
+      : useNseOffset
+        ? NSE_OPEN_OFFSET_SEC
+        : 0;
+  const applyOffset = offset > 0 && bucketSeconds < 86400;
   for (const c of candles) {
-    const bt = useNseOffset
-      ? Math.floor((c.time - NSE_OPEN_OFFSET_SEC) / bucketSeconds) * bucketSeconds + NSE_OPEN_OFFSET_SEC
+    const bt = applyOffset
+      ? Math.floor((c.time - offset) / bucketSeconds) * bucketSeconds + offset
       : Math.floor(c.time / bucketSeconds) * bucketSeconds;
     const existing = buckets.get(bt);
     if (!existing) {
@@ -125,7 +159,11 @@ function aggregateCandles(candles: IndianCandle[], bucketSeconds: number): India
  * (e.g. 13:25:10 instead of 13:25:00). Merge it into the active interval bucket
  * so the chart matches TradingView without a duplicate flat candle.
  */
-function normalizeIntradayTail(candles: IndianCandle[], interval: string): IndianCandle[] {
+function normalizeIntradayTail(
+  candles: IndianCandle[],
+  interval: string,
+  useNseOffset = true
+): IndianCandle[] {
   if (candles.length < 2) return candles;
   const ivSec = getIntervalSeconds(interval);
   if (ivSec >= 86400) return candles;
@@ -134,30 +172,33 @@ function normalizeIntradayTail(candles: IndianCandle[], interval: string): India
   const last = out[out.length - 1];
   const prev = out[out.length - 2];
 
-  // Yahoo Finance appends a flat post-close tick at 15:30 IST (10:00 UTC) with volume 0.
-  // Merge it into the final trading bar instead of rendering a detached flat dash candle.
-  const isPostCloseTick =
-    last.volume === 0 &&
-    last.open === last.high &&
-    last.high === last.low &&
-    last.low === last.close &&
-    (last.time - NSE_OPEN_OFFSET_SEC) % 86400 === 22500; // 6h15m after 09:15 IST = 15:30 IST
+  // Yahoo Finance appends a flat post-close tick at 15:30 IST (10:00 UTC) with volume 0 for NSE/BSE.
+  if (useNseOffset) {
+    const isPostCloseTick =
+      last.volume === 0 &&
+      last.open === last.high &&
+      last.high === last.low &&
+      last.low === last.close &&
+      (last.time - NSE_OPEN_OFFSET_SEC) % 86400 === 22500; // 6h15m after 09:15 IST = 15:30 IST
 
-  if (isPostCloseTick) {
-    out[out.length - 2] = {
-      ...prev,
-      high: Math.max(prev.high, last.close),
-      low: Math.min(prev.low, last.close),
-      close: last.close,
-    };
-    out.pop();
-    return out;
+    if (isPostCloseTick) {
+      out[out.length - 2] = {
+        ...prev,
+        high: Math.max(prev.high, last.close),
+        low: Math.min(prev.low, last.close),
+        close: last.close,
+      };
+      out.pop();
+      return out;
+    }
   }
 
-  const lastBucket =
-    Math.floor((last.time - NSE_OPEN_OFFSET_SEC) / ivSec) * ivSec + NSE_OPEN_OFFSET_SEC;
-  const prevBucket =
-    Math.floor((prev.time - NSE_OPEN_OFFSET_SEC) / ivSec) * ivSec + NSE_OPEN_OFFSET_SEC;
+  const lastBucket = useNseOffset
+    ? Math.floor((last.time - NSE_OPEN_OFFSET_SEC) / ivSec) * ivSec + NSE_OPEN_OFFSET_SEC
+    : Math.floor(last.time / ivSec) * ivSec;
+  const prevBucket = useNseOffset
+    ? Math.floor((prev.time - NSE_OPEN_OFFSET_SEC) / ivSec) * ivSec + NSE_OPEN_OFFSET_SEC
+    : Math.floor(prev.time / ivSec) * ivSec;
 
   if (lastBucket === prevBucket) {
     out[out.length - 2] = {
@@ -326,18 +367,27 @@ export async function fetchYahooIndianKlines(
   limit: number,
   endTime?: number
 ): Promise<IndianCandle[]> {
-  const { yInterval, yRange, bucketSeconds } = mapIntervalToYahoo(interval);
+  const mapped = mapIntervalToYahoo(interval);
   const resolvedTicker = resolveIndianYahooTicker(symbol);
   const upperSym = symbol.trim().toUpperCase();
+  const isMcx = isMcxCommodityFuture(upperSym);
+
+  // Align MCX 1h/2h/4h bars to IST whole hours (09:00 IST = 03:30 UTC) like TradingView
+  // instead of UTC whole hours (e.g. 23:00 IST instead of 23:30 IST).
+  const isMcxHour =
+    isMcx && (interval === "1h" || interval === "2h" || interval === "4h");
+  const yInterval = isMcxHour ? "30m" : mapped.yInterval;
+  const yRange = isMcxHour ? "1mo" : mapped.yRange;
+  const bucketSeconds = isMcxHour ? getIntervalSeconds(interval) : mapped.bucketSeconds;
   const volProxy = INDEX_VOLUME_PROXY[upperSym] || INDEX_VOLUME_PROXY[resolvedTicker];
   let periodWindow: { period1: number; period2: number } | undefined;
   if (endTime !== undefined) {
-    const win = getScrollbackWindowSec(interval, endTime);
+    const win = getScrollbackWindowSec(isMcxHour ? "30m" : interval, endTime);
     if (!win) return [];
     periodWindow = win;
   }
 
-  const [raw, proxyRaw] = await Promise.all([
+  const [raw, proxyRaw, usdInrRate] = await Promise.all([
     fetchRawYahooCandles(resolvedTicker, yInterval, yRange, periodWindow).catch((err) => {
       if (endTime) return [] as IndianCandle[];
       throw err;
@@ -345,13 +395,25 @@ export async function fetchYahooIndianKlines(
     volProxy
       ? fetchRawYahooCandles(volProxy, yInterval, yRange, periodWindow).catch(() => [] as IndianCandle[])
       : Promise.resolve([] as IndianCandle[]),
+    isMcx ? fetchLiveUsdInrRate() : Promise.resolve(1),
   ]);
 
   if (raw.length === 0) return [];
 
   let candles = bucketSeconds
-    ? aggregateCandles(raw, bucketSeconds)
-    : normalizeIntradayTail(raw, interval);
+    ? aggregateCandles(raw, bucketSeconds, !isMcx, isMcx ? MCX_OPEN_OFFSET_SEC : undefined)
+    : normalizeIntradayTail(raw, interval, !isMcx);
+
+  // Convert NYMEX USD futures (CL=F / NG=F) to MCX-equivalent INR prices using live USDINR=X
+  if (isMcx && usdInrRate > 0) {
+    candles = candles.map((c) => ({
+      ...c,
+      open: Number((c.open * usdInrRate).toFixed(2)),
+      high: Number((c.high * usdInrRate).toFixed(2)),
+      low: Number((c.low * usdInrRate).toFixed(2)),
+      close: Number((c.close * usdInrRate).toFixed(2)),
+    }));
+  }
 
   // Yahoo spot index tickers (^NSEI, ^NSEBANK, ^BSESN, ^CNXIT) do not report reliable
   // share volume (often 0 or tiny dummy values like 3). Enrich from the paired NSE ETF proxy
@@ -408,12 +470,21 @@ export async function fetchYahooIndianKlines(
   return candles.slice(-limit);
 }
 
-function isNseBseMarketOpen(nowMs = Date.now()): boolean {
+function isMcxCommodityFuture(symbol: string): boolean {
+  const upper = symbol.trim().toUpperCase();
+  return upper === "CRUDEOIL1!" || upper === "NATURALGAS1!";
+}
+
+function isNseBseMarketOpen(nowMs = Date.now(), isMcx = false): boolean {
   // IST = UTC + 5h30m (+330 minutes)
   const ist = new Date(nowMs + 330 * 60_000);
   const day = ist.getUTCDay(); // 0 = Sun, 6 = Sat
   if (day === 0 || day === 6) return false;
   const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  if (isMcx) {
+    // MCX commodity futures trade 09:00 - 23:30 IST
+    return mins >= 9 * 60 && mins <= 23 * 60 + 30;
+  }
   return mins >= 9 * 60 + 15 && mins <= 15 * 60 + 30;
 }
 
@@ -423,7 +494,8 @@ export async function fetchYahooIndianQuote(symbol: string): Promise<IndianQuote
   const volProxy = INDEX_VOLUME_PROXY[upperSym] || INDEX_VOLUME_PROXY[resolvedTicker];
   const ticker = encodeURIComponent(resolvedTicker);
 
-  const [res, proxyVol] = await Promise.all([
+  const isMcx = isMcxCommodityFuture(upperSym);
+  const [res, proxyVol, usdInrRate] = await Promise.all([
     fetchYahooWithRetry(`/${ticker}?interval=1d&range=5d`),
     volProxy
       ? fetchYahooWithRetry(`/${encodeURIComponent(volProxy)}?interval=1d&range=1d`)
@@ -431,6 +503,7 @@ export async function fetchYahooIndianQuote(symbol: string): Promise<IndianQuote
           .then((d) => Number(d.chart?.result?.[0]?.meta?.regularMarketVolume ?? 0) || 0)
           .catch(() => 0)
       : Promise.resolve(0),
+    isMcx ? fetchLiveUsdInrRate() : Promise.resolve(1),
   ]);
   const data = (await res.json()) as YahooChartResponse;
 
@@ -441,20 +514,23 @@ export async function fetchYahooIndianQuote(symbol: string): Promise<IndianQuote
   const highs = (quote?.high || []).filter((v): v is number => v != null && Number.isFinite(v));
   const lows = (quote?.low || []).filter((v): v is number => v != null && Number.isFinite(v));
 
-  const lastPrice = meta?.regularMarketPrice ?? closes[closes.length - 1];
-  if (lastPrice == null || !Number.isFinite(lastPrice)) {
+  const rawLastPrice = meta?.regularMarketPrice ?? closes[closes.length - 1];
+  if (rawLastPrice == null || !Number.isFinite(rawLastPrice)) {
     throw new Error(`No quote price available for ${symbol}`);
   }
 
   // On Yahoo Finance, 1d&range=5d closes[closes.length - 2] is the true previous trading day's official close
-  const prevClose =
+  const rawPrevClose =
     closes.length >= 2
       ? closes[closes.length - 2]
-      : meta?.previousClose ?? meta?.chartPreviousClose ?? lastPrice;
+      : meta?.previousClose ?? meta?.chartPreviousClose ?? rawLastPrice;
 
+  const mult = isMcx ? usdInrRate : 1;
+  const lastPrice = Number((rawLastPrice * mult).toFixed(2));
+  const prevClose = Number((rawPrevClose * mult).toFixed(2));
   const priceChange = Number((lastPrice - prevClose).toFixed(2));
   const priceChangePercent = prevClose > 0 ? (priceChange / prevClose) * 100 : 0;
-  const marketOpenByHours = isNseBseMarketOpen();
+  const marketOpenByHours = isNseBseMarketOpen(Date.now(), isMcx);
   const rawMarketState = (meta?.marketState || "").toUpperCase();
   const marketState = marketOpenByHours ? "REGULAR" : rawMarketState || "CLOSED";
   const dataStatus: MarketDataStatus = marketOpenByHours
@@ -463,20 +539,23 @@ export async function fetchYahooIndianQuote(symbol: string): Promise<IndianQuote
       ? "DELAYED"
       : "CLOSED";
 
+  const rawHigh = meta?.regularMarketDayHigh ?? highs[highs.length - 1] ?? rawLastPrice;
+  const rawLow = meta?.regularMarketDayLow ?? lows[lows.length - 1] ?? rawLastPrice;
+
   return {
     symbol,
     lastPrice,
     priceChange,
     priceChangePercent,
-    highPrice: meta?.regularMarketDayHigh ?? highs[highs.length - 1] ?? lastPrice,
-    lowPrice: meta?.regularMarketDayLow ?? lows[lows.length - 1] ?? lastPrice,
+    highPrice: Number((rawHigh * mult).toFixed(2)),
+    lowPrice: Number((rawLow * mult).toFixed(2)),
     volume:
       (meta?.regularMarketVolume ?? 0) > 100
         ? (meta?.regularMarketVolume as number)
         : proxyVol || (meta?.regularMarketVolume ?? 0),
     quoteVolume: 0,
-    currency: meta?.currency || "INR",
-    exchangeName: meta?.exchangeName || (symbol.endsWith(".BO") ? "BSE" : "NSE"),
+    currency: isMcx ? "INR" : meta?.currency || "INR",
+    exchangeName: isMcx ? "MCX" : meta?.exchangeName || (symbol.endsWith(".BO") ? "BSE" : "NSE"),
     marketState,
     dataStatus,
     lastUpdated: (meta?.regularMarketTime ?? Math.floor(Date.now() / 1000)) * 1000,

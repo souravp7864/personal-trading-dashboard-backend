@@ -28,7 +28,7 @@
     "panes": [
       {
         "id": "pane_0",
-        "symbol": "BTCUSDT",
+        "symbol": "ETHUSDT",
         "interval": "1h",
         "chartType": "candles",
         "activeIndicators": [
@@ -1044,9 +1044,10 @@
     },
     "drawingsBySymbol": {
       "^NSEI": [],
-      "RELIANCE.NS": []
+      "RELIANCE.NS": [],
+      "ETHUSDT": []
     },
     "favorites": [],
-    "updatedAt": "2026-12-18T17:21:23.511Z"
+    "updatedAt": "2026-12-28T18:17:37.106Z"
   }
 }

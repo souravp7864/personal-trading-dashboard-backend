@@ -331,12 +331,18 @@ function toBiquoteInterval(interval: string): {
   }
 }
 
+let biquoteCooldownUntil = 0;
+const BIQUOTE_COOLDOWN_MS = 5 * 60_000;
+
 async function fetchBiquoteKlines(
   biquoteSymbol: string,
   interval: string,
   limit: number,
   endTime?: number
 ): Promise<OhlcvCandle[]> {
+  if (Date.now() < biquoteCooldownUntil) {
+    return [];
+  }
   const { bInterval, bucketSeconds, fetchMultiplier } = toBiquoteInterval(interval);
   const reqLimit = Math.min(1000, limit * fetchMultiplier + (endTime ? 200 : 10));
   let url = `${BIQUOTE_BASE_API}/${encodeURIComponent(biquoteSymbol)}/ohlc?interval=${bInterval}&limit=${reqLimit}`;
@@ -344,7 +350,13 @@ async function fetchBiquoteKlines(
     url += `&to=${encodeURIComponent(new Date(endTime).toISOString())}`;
   }
 
-  const res = await fetchWithTimeout(url, 8000);
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(url, 3000);
+  } catch (err) {
+    biquoteCooldownUntil = Date.now() + BIQUOTE_COOLDOWN_MS;
+    throw err;
+  }
   if (!res.ok) {
     throw new Error(`biquote.io returned ${res.status}`);
   }
@@ -457,7 +469,7 @@ async function fetchSpotGoldKlines(
       return candles;
     }
   } catch (err) {
-    console.warn("biquote.io XAUUSD fallback to Yahoo:", err);
+    console.warn("biquote.io unavailable for 5m, using Yahoo Finance:", err instanceof Error ? err.message : err);
   }
 
   return fetchYahooForexKlines(metal.yahooFallback, interval, limit, endTime);
@@ -784,7 +796,7 @@ async function fetchForexKlines(
     const candles = await fetchBiquoteKlines(symbol, interval, limit, endTime);
     if (candles.length > 0) return candles;
   } catch (err) {
-    console.warn(`biquote.io ${symbol} fallback to Yahoo:`, err);
+    console.warn(`biquote.io unavailable for 5m (${symbol}), using Yahoo Finance:`, err instanceof Error ? err.message : err);
   }
   return fetchYahooForexKlines(symbol, interval, limit, endTime, rangeOverride);
 }
