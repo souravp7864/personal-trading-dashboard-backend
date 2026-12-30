@@ -143,19 +143,26 @@ export class TelegramService {
     exchange?: string,
     marketType?: "crypto" | "indian"
   ): boolean {
-    if (marketType === "indian") return true;
-    if (marketType === "crypto") return false;
     const cleanSym = symbol.toUpperCase().trim();
-    const cleanEx = (exchange || "").toUpperCase().trim();
-    return (
-      cleanEx === "NSE" ||
-      cleanEx === "BSE" ||
+    const isSymbolIndian =
       cleanSym.endsWith(".NS") ||
       cleanSym.endsWith(".BO") ||
       cleanSym.startsWith("^NSE") ||
       cleanSym.startsWith("^BSE") ||
-      cleanSym.startsWith("^CNX")
-    );
+      cleanSym.startsWith("^CNX") ||
+      cleanSym.endsWith("1!") ||
+      cleanSym.endsWith("2!");
+    if (isSymbolIndian) return true;
+
+    // Never misclassify crypto pairs as Indian Market even if caller passed marketType="indian"
+    if (/(USDT|USDC|BUSD|FDUSD|USD|EUR)$/.test(cleanSym)) {
+      return false;
+    }
+
+    if (marketType === "indian") return true;
+    if (marketType === "crypto") return false;
+    const cleanEx = (exchange || "").toUpperCase().trim();
+    return cleanEx === "NSE" || cleanEx === "BSE" || cleanEx === "MCX";
   }
 
   public static resolveIndianExchange(symbol: string, exchange?: string): string {
@@ -444,7 +451,14 @@ export class TelegramService {
     try {
       const response = await fetch(url);
       const data = (await response.json()) as TelegramApiResponse<
-        { message?: { chat: { id: number; title?: string; username?: string; type: string; first_name?: string } } }[]
+        {
+          message?: { chat: { id: number; title?: string; username?: string; type: string; first_name?: string } };
+          edited_message?: { chat: { id: number; title?: string; username?: string; type: string; first_name?: string } };
+          channel_post?: { chat: { id: number; title?: string; username?: string; type: string; first_name?: string } };
+          edited_channel_post?: { chat: { id: number; title?: string; username?: string; type: string; first_name?: string } };
+          my_chat_member?: { chat: { id: number; title?: string; username?: string; type: string; first_name?: string } };
+          callback_query?: { message?: { chat: { id: number; title?: string; username?: string; type: string; first_name?: string } } };
+        }[]
       >;
 
       if (!data.ok || !Array.isArray(data.result)) return [];
@@ -455,7 +469,13 @@ export class TelegramService {
       >();
 
       for (const update of data.result) {
-        const chat = update.message?.chat;
+        const chat =
+          update.message?.chat ||
+          update.edited_message?.chat ||
+          update.channel_post?.chat ||
+          update.edited_channel_post?.chat ||
+          update.my_chat_member?.chat ||
+          update.callback_query?.message?.chat;
         if (chat) {
           chatsMap.set(String(chat.id), {
             id: chat.id,

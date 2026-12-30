@@ -642,6 +642,8 @@ function normalizeForexIntradayTail(
   return out;
 }
 
+const lastMetalBasis = new Map<string, number>();
+
 async function fetchYahooForexKlines(
   symbol: string,
   interval: string,
@@ -710,9 +712,15 @@ async function fetchYahooForexKlines(
     ? aggregateCandles(raw, bucketSeconds)
     : normalizeForexIntradayTail(raw, interval);
   if (isGoldSymbol(symbol) && candles.length > 0 && !endTime) {
-    const spot = await fetchFastForexSpot("XAU", "USD");
+    const metal = getSpotMetalMeta(symbol);
+    const base = metal?.fastForexBase ?? "XAU";
+    const spot = await fetchFastForexSpot(base, "USD");
+    let basis = lastMetalBasis.get(base) ?? null;
     if (spot !== null) {
-      const basis = spot - candles[candles.length - 1].close;
+      basis = spot - candles[candles.length - 1].close;
+      lastMetalBasis.set(base, basis);
+    }
+    if (basis !== null && Number.isFinite(basis)) {
       candles = candles.map((c) => ({
         ...c,
         open: Number((c.open + basis).toFixed(2)),
@@ -1266,15 +1274,38 @@ app.post("/api/telegram/test-message", rateLimiter(20), async (req: Authenticate
       });
     }
 
-    if (!chatIdToUse) {
+    const chatIds = await SignalNotificationService.resolveAllSubscriberChatIds(
+      userId,
+      tokenToUse,
+      chatIdToUse
+    );
+    if (chatIds.length === 0) {
       return res.status(400).json({
         ok: false,
         error: "Telegram Chat ID is required",
       });
     }
 
-    const result = await TelegramService.sendTestMessage(tokenToUse, chatIdToUse);
-    res.json(result);
+    const results = await Promise.allSettled(
+      chatIds.map((id) => TelegramService.sendTestMessage(tokenToUse, id))
+    );
+    const fulfilled = results.filter(
+      (r): r is PromiseFulfilledResult<{ success: boolean; messageId: number; message: string }> =>
+        r.status === "fulfilled"
+    );
+    const sentCount = fulfilled.length;
+    const failedCount = results.length - sentCount;
+    if (sentCount === 0) {
+      const firstErr = results.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
+      const reason = firstErr?.reason instanceof Error ? firstErr.reason.message : String(firstErr?.reason || "Send failed");
+      return res.status(400).json({ success: false, ok: false, error: reason });
+    }
+    res.json({
+      success: true,
+      ok: true,
+      messageId: fulfilled[0].value.messageId,
+      message: `Test message sent successfully to ${sentCount}/${chatIds.length} subscriber(s)${failedCount > 0 ? ` (${failedCount} failed)` : ""}.`,
+    });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     res.status(400).json({ ok: false, error: msg });
@@ -1455,39 +1486,16 @@ wss.on("connection", (client: WebSocket, request: http.IncomingMessage) => {
           return;
         }
         if (isGoldSymbol(symbol)) {
-          const metal = getSpotMetalMeta(symbol)!;
-          const [candles, spot] = await Promise.all([
-            fetchSpotGoldKlines(symbol, interval, 2),
-            fetchFastForexSpot(metal.fastForexBase, "USD"),
-          ]);
+          const candles = await fetchSpotGoldKlines(symbol, interval, 2);
           const latest = candles[candles.length - 1];
-          const nowBarTime = Math.floor(Date.now() / 1000 / intervalSec) * intervalSec;
           if (latest) {
-            const livePrice = spot !== null ? spot : latest.close;
+            // Keep the candle strictly on the same basis-adjusted series returned by
+            // fetchSpotGoldKlines so we never mix raw GC=F futures with spot XAUUSD.
             liveGoldCandle = {
               ...latest,
-              high: Math.max(latest.high, livePrice),
-              low: Math.min(latest.low, livePrice),
-              close: livePrice,
+              high: Math.max(latest.high, latest.close),
+              low: Math.min(latest.low, latest.close),
             };
-          } else if (spot !== null) {
-            if (!liveGoldCandle || nowBarTime > liveGoldCandle.time) {
-              liveGoldCandle = {
-                time: nowBarTime,
-                open: spot,
-                high: spot,
-                low: spot,
-                close: spot,
-                volume: 0,
-              };
-            } else {
-              liveGoldCandle = {
-                ...liveGoldCandle,
-                high: Math.max(liveGoldCandle.high, spot),
-                low: Math.min(liveGoldCandle.low, spot),
-                close: spot,
-              };
-            }
           }
           if (liveGoldCandle && client.readyState === WebSocket.OPEN) {
             client.send(JSON.stringify(liveGoldCandle));

@@ -58,6 +58,74 @@ export interface ProcessSignalResult {
 
 export class SignalNotificationService {
   private static DATA_DIR = path.resolve(process.cwd(), "data");
+
+  public static parseChatIds(raw: string): string[] {
+    if (!raw) return [];
+    const parts = raw
+      .split(/[\s,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return Array.from(new Set(parts));
+  }
+
+  public static async resolveAllSubscriberChatIds(
+    userId: string | null,
+    token: string,
+    configuredChatId: string
+  ): Promise<string[]> {
+    const manualIds = this.parseChatIds(configuredChatId);
+    const mergedSet = new Set<string>(manualIds);
+
+    try {
+      const recent = await TelegramService.getRecentChats(token);
+      for (const c of recent) {
+        const idStr = String(c.id).trim();
+        if (idStr) mergedSet.add(idStr);
+      }
+    } catch {
+      /* keep manual IDs if getUpdates fails */
+    }
+
+    const allIds = Array.from(mergedSet);
+    // Persist newly discovered subscribers so they aren't lost after Telegram's 24h getUpdates window
+    if (userId && allIds.length > manualIds.length) {
+      this.updateConfig(userId, { chatId: allIds.join(", ") });
+    }
+    return allIds;
+  }
+
+  private static async broadcastMessage(
+    token: string,
+    chatIds: string[],
+    message: string
+  ): Promise<{
+    sentCount: number;
+    failedCount: number;
+    firstMessageId?: number;
+    errors: string[];
+  }> {
+    const results = await Promise.allSettled(
+      chatIds.map((id) => TelegramService.sendMessage(token, id, message))
+    );
+    let sentCount = 0;
+    let failedCount = 0;
+    let firstMessageId: number | undefined;
+    const errors: string[] = [];
+
+    results.forEach((res, idx) => {
+      if (res.status === "fulfilled") {
+        sentCount++;
+        if (firstMessageId === undefined) firstMessageId = res.value.message_id;
+      } else {
+        failedCount++;
+        const reason =
+          res.reason instanceof Error ? res.reason.message : String(res.reason);
+        errors.push(`${chatIds[idx]}: ${reason}`);
+      }
+    });
+
+    return { sentCount, failedCount, firstMessageId, errors };
+  }
   private static CONFIG_FILE = path.join(
     SignalNotificationService.DATA_DIR,
     "telegram_configs_by_user.json"
@@ -517,7 +585,9 @@ export class SignalNotificationService {
 
     // Check configuration completeness
     const token = cfg.botToken;
-    const chatId = cfg.chatId;
+    const chatIds = token
+      ? await this.resolveAllSubscriberChatIds(userId, token, cfg.chatId)
+      : this.parseChatIds(cfg.chatId);
 
     if (!token) {
       const historyItem: NotificationHistoryItem = {
@@ -546,7 +616,7 @@ export class SignalNotificationService {
       };
     }
 
-    if (!chatId) {
+    if (chatIds.length === 0) {
       const historyItem: NotificationHistoryItem = {
         id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
         crypto: cryptoName,
@@ -584,7 +654,10 @@ export class SignalNotificationService {
     const historyId = `sig_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     try {
-      const tgRes = await TelegramService.sendMessage(token, chatId, formattedMessage);
+      const broadcast = await this.broadcastMessage(token, chatIds, formattedMessage);
+      if (broadcast.sentCount === 0) {
+        throw new Error(broadcast.errors.join(" | ") || "Failed to send to all subscribers");
+      }
 
       // Record successful deduplication
       SignalDeduplicationService.recordSignal({
@@ -594,6 +667,11 @@ export class SignalNotificationService {
         timeframe,
         candleTime: signal.candleTime,
       });
+
+      const partialError =
+        broadcast.failedCount > 0
+          ? `Delivered to ${broadcast.sentCount}/${chatIds.length} subscribers (${broadcast.failedCount} failed: ${broadcast.errors.slice(0, 2).join("; ")})`
+          : undefined;
 
       // Record in history
       const historyItem: NotificationHistoryItem = {
@@ -607,7 +685,8 @@ export class SignalNotificationService {
         candleTimestamp: signal.candleTime,
         indicator: indicatorName,
         deliveryStatus: "success",
-        telegramMessageId: tgRes.message_id,
+        errorMessage: partialError,
+        telegramMessageId: broadcast.firstMessageId,
         dedupKey,
         createdAt: new Date().toISOString(),
       };
@@ -616,10 +695,10 @@ export class SignalNotificationService {
       return {
         success: true,
         status: "delivered",
-        message: `Telegram ${signalType} notification delivered successfully`,
+        message: `Telegram ${signalType} notification delivered to ${broadcast.sentCount}/${chatIds.length} subscriber(s)`,
         historyId,
         dedupKey,
-        telegramMessageId: tgRes.message_id,
+        telegramMessageId: broadcast.firstMessageId,
       };
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
@@ -672,13 +751,15 @@ export class SignalNotificationService {
 
     const cfg = this.getOrCreateUserConfig(userId);
     const token = cfg.botToken;
-    const chatId = cfg.chatId;
+    const chatIds = token
+      ? await this.resolveAllSubscriberChatIds(userId, token, cfg.chatId)
+      : this.parseChatIds(cfg.chatId);
 
-    if (!token || !chatId) {
+    if (!token || chatIds.length === 0) {
       return {
         success: false,
         status: "failed",
-        message: "Bot Token and Chat ID must be configured to retry",
+        message: "Bot Token and at least one Chat ID must be configured to retry",
       };
     }
 
@@ -693,11 +774,17 @@ export class SignalNotificationService {
     });
 
     try {
-      const tgRes = await TelegramService.sendMessage(token, chatId, formattedMessage);
+      const broadcast = await this.broadcastMessage(token, chatIds, formattedMessage);
+      if (broadcast.sentCount === 0) {
+        throw new Error(broadcast.errors.join(" | ") || "Retry failed for all subscribers");
+      }
 
       item.deliveryStatus = "success";
-      item.telegramMessageId = tgRes.message_id;
-      item.errorMessage = undefined;
+      item.telegramMessageId = broadcast.firstMessageId;
+      item.errorMessage =
+        broadcast.failedCount > 0
+          ? `Delivered to ${broadcast.sentCount}/${chatIds.length} subscribers`
+          : undefined;
       item.retriedAt = new Date().toISOString();
       this.updateHistoryItem(item);
 
@@ -712,9 +799,9 @@ export class SignalNotificationService {
       return {
         success: true,
         status: "delivered",
-        message: "Retry delivered successfully",
+        message: `Retry delivered to ${broadcast.sentCount}/${chatIds.length} subscriber(s)`,
         historyId: item.id,
-        telegramMessageId: tgRes.message_id,
+        telegramMessageId: broadcast.firstMessageId,
       };
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
